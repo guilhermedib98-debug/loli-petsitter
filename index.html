@@ -202,6 +202,51 @@ a{color:inherit;text-decoration:none}
 .quick{display:flex;gap:7px;flex-wrap:wrap}
 .qk{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--rule);border-radius:999px;background:var(--surface);font-size:13px;cursor:pointer}
 .qk svg{width:15px;height:15px;color:var(--brand)}
+/* movimento */
+@keyframes rise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.13)}100%{transform:scale(1)}}
+@keyframes pawin{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+.anim>*{animation:rise .32s cubic-bezier(.22,.9,.3,1) backwards}
+.anim>*:nth-child(1){animation-delay:.01s}.anim>*:nth-child(2){animation-delay:.05s}
+.anim>*:nth-child(3){animation-delay:.09s}.anim>*:nth-child(4){animation-delay:.13s}
+.anim>*:nth-child(5){animation-delay:.17s}.anim>*:nth-child(6){animation-delay:.2s}
+.anim>*:nth-child(n+7){animation-delay:.23s}
+.anim .paws svg{animation:pawin .3s cubic-bezier(.3,1.4,.5,1) backwards}
+.anim .paws svg:nth-child(2){animation-delay:.09s}.anim .paws svg:nth-child(3){animation-delay:.15s}
+.anim .paws svg:nth-child(4){animation-delay:.21s}.anim .paws svg:nth-child(n+5){animation-delay:.27s}
+.meter i{transition:width .5s cubic-bezier(.22,.9,.3,1)}
+.popped{animation:pop .32s cubic-bezier(.3,1.3,.5,1)}
+.item{transition:background .15s}
+.item:active{background:var(--brand-s)}
+.btn,.qk,.pill-a,.chip,.opt{transition:transform .1s,background .15s,color .15s,border-color .15s}
+.qk:active,.pill-a:active,.chip:active{transform:scale(.96)}
+.toast{animation:rise .22s cubic-bezier(.22,.9,.3,1)}
+
+/* tour */
+.tour{position:fixed;inset:0;z-index:80;background:var(--paper);display:flex;flex-direction:column;animation:fi .25s}
+.tour-b{flex:1;overflow-y:auto;padding:26px 24px 10px;display:flex;flex-direction:column;justify-content:center}
+.tour-b>*{animation:rise .36s cubic-bezier(.22,.9,.3,1) backwards}
+.tour-b>*:nth-child(2){animation-delay:.07s}.tour-b>*:nth-child(3){animation-delay:.12s}
+.tour-f{padding:14px 24px calc(18px + env(safe-area-inset-bottom));border-top:1px solid var(--rule);display:flex;gap:12px;align-items:center;background:var(--surface)}
+.dots{display:flex;gap:5px;flex:1;align-items:center}
+.dots i{width:6px;height:6px;border-radius:99px;background:var(--rule);transition:all .25s cubic-bezier(.22,.9,.3,1)}
+.dots i.on{background:var(--wine);width:20px}
+.tour h2{font-family:Gloock,Georgia,serif;font-weight:400;font-size:28px;line-height:1.1;margin:0 0 8px;letter-spacing:-.018em}
+.tour p{margin:0;color:var(--ink2);font-size:15.5px;line-height:1.55}
+.tour .who{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:99px;margin-bottom:14px;letter-spacing:.03em}
+.tour .who.me{background:var(--brand-s);color:var(--wine)}
+.tour .who.tu{background:var(--sage-s);color:var(--sage)}
+.art{background:var(--surface);border:1px solid var(--rule);border-radius:18px;padding:16px;margin-bottom:24px;pointer-events:none;min-height:168px;display:flex;flex-direction:column;justify-content:center}
+.art .mini{font-size:13px}
+.art .item{padding:9px 0}
+.art .pic{width:34px;height:34px;border-radius:10px}
+.art .pic svg{width:16px;height:16px}
+.art .t1{font-size:13.5px}.art .t2{font-size:11.5px}
+.art .slab{padding:15px;border-radius:3px 3px 16px 16px;margin:0}
+.art .slab .big{font-size:33px}
+.art .paws svg{width:15px;height:15px}
+.art .tag{font-size:10px;padding:2px 7px}
+.art .btn{padding:8px 12px;font-size:12.5px;border-radius:9px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -646,6 +691,7 @@ function vMais(){
     <span style="color:var(--ink3);width:18px;height:18px">${ic('chev')}</span></div>`).join('')+`</div>`;
   c+=`<div class="rule"><span>conta</span></div><div class="panel">
     <div class="sm mut">${esc(ME?.email||'')}</div>
+    <button class="btn o full mt" id="vertour">Ver o tutorial de novo</button>
     <button class="btn o full mt" id="sair">Sair</button></div>
     <p class="xs mut mt2" style="text-align:center">Loli Pet Sitter · dados no seu Supabase<br>
     No iPhone, toque em compartilhar e em "Adicionar à Tela de Início" pra virar ícone de app.</p>`;
@@ -690,6 +736,86 @@ function vSolic(){
     ${s.status==='nova'?`<button class="btn s sm" data-solok="${s.id}">Resolvido</button>`:`<span class="tag n">${s.status}</span>`}</div>`}).join('')+`</div>`
     :vazio('bell','Nenhum pedido','Banho, tosa e produtos pedidos pelo tutor caem aqui.');
   return page('<span class="mark">vindo do painel</span>','Pedidos',`<button class="btn o ic" data-go="mais">${ic('back')}</button>`,c)}
+
+
+/* ===== tutorial guiado ===== */
+const TOUR_KEY='loli_tour_1';
+const TOUR=[
+ {w:0,h:'Bem-vinda ao seu app',p:'Aqui fica tudo que hoje está no caderno e no WhatsApp: quem está na sua casa, quem chega, quem já pagou e o que cada pet precisa. Dá uma olhada rápida no que ele faz.',
+  art:()=>`<div class="slab"><div class="row b" style="align-items:flex-start">
+    <div><div class="lbl">em casa agora</div><div class="big">2<i> de 4</i></div>
+    <div class="paws">${ic('paw','on')}${ic('paw','on')}${ic('paw')}${ic('paw')}</div></div>
+    <div class="side"><div class="lbl">a receber</div><div class="v">R$ 870</div></div></div></div>`},
+ {w:1,h:'A tela de abrir',p:'Você entra e já vê quem está na casa, quem chega hoje e quanto está em aberto. Um toque em Chegou ou Foi embora marca a entrada e a saída, sem preencher nada.',
+  art:()=>`<div class="list"><div class="item"><div class="pic">${ic('paw')}</div>
+    <div class="tx"><div class="t1">Mel chega</div><div class="t2">14:00</div></div>
+    <span class="btn s sm">Chegou</span></div>
+    <div class="item"><div class="pic">${ic('paw')}</div>
+    <div class="tx"><div class="t1">Gordo</div><div class="t2">3º dia · sai sex 11/12</div></div>
+    <span class="tag ok dot">na casa</span></div></div>`},
+ {w:1,h:'Cadastrar é rápido',p:'Nome do pet, nome do tutor e o WhatsApp dele. Só isso. O resto quem preenche é o tutor, e você não precisa ficar perguntando coisa por coisa no chat.',
+  art:()=>`<div class="mini"><div class="f" style="margin-bottom:9px"><label>Nome do pet</label>
+    <div style="padding:9px 11px;border:1px solid var(--rule);border-radius:9px;background:var(--paper);font-size:13px">Gordo</div></div>
+    <div class="f" style="margin-bottom:9px"><label>WhatsApp do tutor</label>
+    <div style="padding:9px 11px;border:1px solid var(--rule);border-radius:9px;background:var(--paper);font-size:13px">11 97777-6666</div></div>
+    <div class="btn full">Salvar</div></div>`},
+ {w:2,h:'O tutor preenche a ficha',p:'Assim que você salva, o app abre o WhatsApp dele com a mensagem pronta e um link. Ele clica, responde em três minutos e aceita o termo de responsabilidade.',
+  art:()=>`<div class="mini"><div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+    <div class="row" style="gap:8px;margin-bottom:10px"><span style="width:17px;height:17px;color:var(--brand)">${ic('bowl')}</span>
+    <b style="font-size:14px">Alimentação</b></div>
+    <div class="kv"><span class="k">Ração</span><span class="v">Golden Mini Bits</span></div>
+    <div class="kv"><span class="k">Horários</span><span class="v">7h e 18h</span></div>
+    <div class="kv"><span class="k">Não pode comer</span><span class="v">Frango</span></div></div>`},
+ {w:2,h:'E a reserva se confirma sozinha',p:'Quando ele termina a ficha, a reserva sai de pendente e vira confirmada. Você vê na hora, sem precisar cobrar ninguém.',
+  art:()=>`<div class="mini"><div class="chips" style="padding-bottom:0">
+    <span class="chip">pendente</span><span class="chip on">confirmada</span><span class="chip">em andamento</span></div>
+    <div class="row b" style="margin-top:12px"><span class="t2">ficha do Gordo</span><span class="tag ok">preenchida</span></div></div>`},
+ {w:1,h:'O diário do dia',p:'Comeu, xixi, cocô, passeou, remédio, dormiu. Um toque em cada e pronto. Se quiser, tira uma foto na hora. Tudo isso aparece pro tutor no mesmo instante.',
+  art:()=>`<div class="quick" style="margin-bottom:12px"><span class="qk">${ic('bowl')}Comeu</span>
+    <span class="qk">${ic('drop')}Xixi</span><span class="qk">${ic('paw')}Passeou</span></div>
+    <div class="tl"><div class="te"><div class="row b" style="align-items:baseline">
+    <span class="b6 sm">Passeou na praça 😊</span><span class="hr">17:40</span></div></div>
+    <div class="te"><div class="row b" style="align-items:baseline">
+    <span class="b6 sm">Comeu tudo e pediu mais</span><span class="hr">12:10</span></div></div></div>`},
+ {w:2,h:'O que o tutor acompanha',p:'O mesmo link vira o painel dele. Mostra em que dia da estadia o pet está, as fotos do dia, as suas orientações e quanto falta pagar. É o que faz ele indicar você pros amigos.',
+  art:()=>`<div class="slab" style="border-radius:16px"><div class="row b" style="align-items:flex-start">
+    <div><div class="lbl">falta pagar</div><div class="big" style="font-size:28px">R$ 270</div></div>
+    <div class="side"><div class="lbl">de R$ 470</div><div class="v" style="font-size:16px">R$ 200 pago</div></div></div>
+    <div class="meter" style="margin-top:10px"><i style="width:42%"></i></div></div>
+    <div class="quick" style="margin-top:12px"><span class="qk">${ic('cut')}Pedir banho e tosa</span></div>`},
+ {w:1,h:'Cobrar sem constrangimento',p:'O app soma o que cada um deve e monta a mensagem de cobrança com o código PIX dentro, já com o valor certo. Você só abre o WhatsApp e manda.',
+  art:()=>`<div class="list"><div class="item"><div class="pic">${ic('paw')}</div>
+    <div class="tx"><div class="t1">Mel</div><div class="t2">08/12 · falta <b style="color:var(--rust)">R$ 300</b></div></div>
+    <span class="btn s sm">Recebi</span></div>
+    <div class="item"><div class="pic">${ic('paw')}</div>
+    <div class="tx"><div class="t1">Gordo</div><div class="t2">06/12 · falta <b style="color:var(--rust)">R$ 270</b></div></div>
+    <span class="btn s sm">Recebi</span></div></div>`},
+ {w:1,h:'A casa não lota sem você saber',p:'O calendário escurece conforme o dia enche. Se uma reserva nova passar do limite de 4 pets, ou cruzar com um pet que você marcou que não combina com o outro, ele avisa antes de salvar.',
+  art:()=>`<div class="cal" style="gap:3px">${['d','s','t','q','q','s','s'].map(d=>`<div class="dw">${d}</div>`).join('')}
+    ${[['',''],['',''],['1',''],['2','o1'],['3','o2'],['4','full'],['5','o1']].map(([n,c])=>`<div class="cd ${c}">${n}</div>`).join('')}</div>
+    <div class="panel quiet" style="margin-top:10px;padding:10px 12px"><b class="sm" style="color:var(--rust)">Casa lotada em 04/12</b></div>`},
+ {w:0,h:'Deixa na tela de início',p:'Toca no botão de compartilhar do navegador e escolhe Adicionar à Tela de Início. Ele vira um ícone igual aos outros apps e abre em tela cheia, sem a barra do navegador.',
+  art:()=>`<div class="row" style="gap:14px;align-items:center"><div class="logo" style="width:54px;height:54px;border-radius:14px;background:var(--brand);display:grid;place-items:center;color:#fff;font-size:26px;font-family:Gloock,serif">L</div>
+    <div><div class="b6">Loli</div><div class="t2">na sua tela de início</div></div></div>`}
+];
+function abrirTour(i){
+  i=i||0;
+  const t=TOUR[i],ult=i===TOUR.length-1;
+  const quem=t.w===1?'<span class="who me">SÓ VOCÊ VÊ</span>':t.w===2?'<span class="who tu">O TUTOR VÊ</span>':'';
+  let w=document.querySelector('.tour');
+  if(!w){w=document.createElement('div');w.className='tour';document.body.appendChild(w)}
+  w.innerHTML=`<div class="tour-b"><div class="art">${t.art()}</div>
+    <div>${quem}<h2>${esc(t.h)}</h2><p>${esc(t.p)}</p></div></div>
+    <div class="tour-f"><div class="dots">${TOUR.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div>
+    ${i?`<button class="btn o sm" id="tprev">Voltar</button>`:`<button class="btn o sm" id="tskip">Pular</button>`}
+    <button class="btn" id="tnext">${ult?'Começar':'Avançar'}</button></div>`;
+  w.querySelector('.tour-b').scrollTop=0;
+  const fim=()=>{try{localStorage.setItem(TOUR_KEY,'1')}catch(e){}w.remove()};
+  w.querySelector('#tnext').onclick=()=>ult?fim():abrirTour(i+1);
+  w.querySelector('#tprev')?.addEventListener('click',()=>abrirTour(i-1));
+  w.querySelector('#tskip')?.addEventListener('click',fim);
+}
+function tourPendente(){try{return !localStorage.getItem(TOUR_KEY)}catch(e){return false}}
 
 /* ===== importação em massa ===== */
 let IMP=[];
@@ -1039,16 +1165,20 @@ function vLogin(){app.innerHTML=`<div class="pg" style="padding-top:72px">
   $('#in').onclick=()=>run(a=>SB.auth.signInWithPassword(a));
   $('#up').onclick=()=>run(a=>SB.auth.signUp(a),'Conta criada')}
 
+let LASTV=null;
 function render(){
   const v={hoje:vHoje,agenda:vAgenda,pets:vPets,pet:vPet,res:vRes,fin:vFin,mais:vMais,
     config:vConfig,loja:vLoja,tutores:vTutores,solic:vSolic,importar:vImport}[R.v]||vHoje;
+  const mudou=LASTV!==R.v;LASTV=R.v;
   app.innerHTML=v();
+  if(mudou)app.querySelector('.pg')?.classList.add('anim');
   const bq=$('#bq');if(bq)bq.oninput=e=>{const pos=e.target.selectionStart;R.p=e.target.value;render();
     const n=$('#bq');if(n){n.focus();n.setSelectionRange(pos,pos)}};
   $('#savecfg')?.addEventListener('click',async()=>{const v=readForm($('#fcfg'));
     ['max_pets','preco_diaria','preco_meia_diaria','preco_visita','preco_passeio','preco_banho_tosa','taxa_feriado'].forEach(k=>v[k]=Number(v[k])||0);
     await salvar('config',v,1);toast('Salvo');go('mais')});
   $('#sair')?.addEventListener('click',async()=>{await SB.auth.signOut();location.reload()});
+  $('#vertour')?.addEventListener('click',()=>abrirTour(0));
   $('#impver')?.addEventListener('click',()=>{const t=$('#imptxt').value;
     if(!t.trim())return toast('Cole a planilha ou mande o arquivo');
     IMP=parseTabela(t);if(!IMP.length)return toast('Não encontrei nenhuma linha com tutor e pet');render()});
@@ -1083,6 +1213,7 @@ app.addEventListener('click',async e=>{
   const ci=q('[data-checkin]');if(ci){await salvar('reservas',{status:'em_andamento'},ci.dataset.checkin);toast('Chegou');return render()}
   const co=q('[data-checkout]');if(co){await salvar('reservas',{status:'concluida'},co.dataset.checkout);toast('Estadia concluída');return render()}
   const ok=q('[data-ok]');if(ok){const o=D.ocor.find(x=>x.id===ok.dataset.ok);
+    ok.classList.add('popped');
     await salvar('ocorrencias',{realizado:!o.realizado,realizado_em:new Date().toISOString()},o.id);return render()}
   const st=q('[data-status]');if(st){await salvar('reservas',{status:st.dataset.status},R.p);return render()}
   const px=q('[data-pix]');if(px){const r=D.reservas.find(x=>x.id===px.dataset.pix);
@@ -1108,7 +1239,8 @@ async function boot(){
   if(!data.session)return vLogin();
   ME=data.session.user;
   try{await loadAll()}catch(e){return app.innerHTML=`<div class="ph">${ic('x')}<b class="nw">Não consegui ler o banco</b><span class="sm">Rodou o schema.sql no Supabase?</span></div>`}
-  render()}
+  render();
+  if(tourPendente())setTimeout(()=>abrirTour(0),420)}
 addEventListener('hashchange',()=>{if(location.hash.startsWith('#/ficha/'))location.reload()});
 boot();
 </script>
