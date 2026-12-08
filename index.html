@@ -50,15 +50,17 @@ a{color:inherit;text-decoration:none}
 .hd .bar .sp{flex:1}
 
 /* filete de seção */
-.rule{display:flex;align-items:center;gap:12px;margin:26px 0 2px}
-.rule>span:first-child{font-size:13px;font-weight:600;font-style:italic;color:var(--ink2);white-space:nowrap;letter-spacing:.005em}
-.rule:after{content:'';flex:1;height:1px;background:var(--rule)}
+.rule{display:flex;align-items:center;gap:9px;margin:28px 2px 7px}
+.rule>span:first-child{font-size:13.5px;font-weight:600;font-style:italic;color:var(--ink);white-space:nowrap;letter-spacing:.005em;opacity:.78}
+.rule:after{content:'';flex:1}
 .btn-t{font-size:12.5px;font-weight:600;color:var(--brand);background:transparent;border:0;padding:4px 0;cursor:pointer;font-family:inherit}
 
 /* listas com filete */
-.list{margin:0}
-.item{display:flex;align-items:center;gap:13px;padding:14px 0;border-bottom:1px solid var(--rule2);cursor:pointer}
-.item:last-child{border-bottom:0}
+.list{margin:0;background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:0 15px}
+.item{display:flex;align-items:center;gap:13px;padding:13px 0;border-bottom:1px solid var(--rule2);cursor:pointer}
+.item:last-child{border-bottom:0;padding-bottom:14px}
+.item:first-child{padding-top:14px}
+.list.aberta,.tt-art .list{background:transparent;border:0;padding:0}
 .item .tx{flex:1;min-width:0}
 .item .t1{font-weight:600;font-size:15px;letter-spacing:-.005em}
 .item .t2{font-size:13px;color:var(--ink2);margin-top:1px}
@@ -97,7 +99,7 @@ a{color:inherit;text-decoration:none}
 .pic.lg svg{width:34px;height:34px}
 
 /* etiquetas de estado */
-.tag{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--brand-s);color:var(--wine)}
+.tag{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex:none;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--brand-s);color:var(--wine)}
 .tag.ok{background:var(--sage-s);color:var(--sage)}
 .tag.w{background:var(--ochre-s);color:var(--ochre)}
 .tag.d{background:var(--rust-s);color:var(--rust)}
@@ -224,7 +226,7 @@ a{color:inherit;text-decoration:none}
 .meter i{transition:width .5s cubic-bezier(.22,.9,.3,1)}
 .popped{animation:pop .32s cubic-bezier(.3,1.3,.5,1)}
 .item{transition:background .15s}
-.item:active{background:var(--brand-s)}
+.item:active{background:var(--brand-s);border-radius:9px;box-shadow:0 0 0 7px var(--brand-s)}
 .btn,.qk,.pill-a,.chip,.opt{transition:transform .1s,background .15s,color .15s,border-color .15s}
 .qk:active,.pill-a:active,.chip:active{transform:scale(.96)}
 .toast{animation:rise .22s cubic-bezier(.22,.9,.3,1)}
@@ -322,6 +324,8 @@ function ic(n,c){
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="${c||''}"><path d="${P[n]||''}"/></svg>`;
 }
 const SRV={hospedagem:'home',creche:'sun',passeio:'paw',visita:'car'};
+const ROT={pendente:'pendente',confirmada:'confirmada',em_andamento:'em curso',concluida:'concluída',cancelada:'cancelada'};
+const rot=s=>ROT[s]||String(s||'').replace('_',' ');
 
 /* ===== utilitários ===== */
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -466,8 +470,14 @@ function nav(){
   const act={pet:'pets',res:'hoje',config:'mais',loja:'mais',tutores:'mais',solic:'mais',importar:'mais'}[R.v]||R.v;
   return `<nav class="nav"><div class="nav-in">${it.map(([v,i,l])=>
     `<button class="nv${act===v?' on':''}" data-go="${v}"><span class="box">${ic(i)}</span><span>${l}</span></button>`).join('')}</div></nav>`}
-const retrato=(p,c)=>`<div class="pic ${c||''}">${p?.foto_url?`<img src="${esc(p.foto_url)}" alt="">`:ic('paw')}</div>`;
-const vazio=(i,t,s,b)=>`<div class="empty">${ic(i)}<span class="nw">${esc(t)}</span><span class="sm">${esc(s||'')}</span>${b?`<div class="mt">${b}</div>`:''}</div>`;
+const TONS=[['#EFE1DE','#8A5A5A'],['#E4EBE5','#54775C'],['#F4EBDB','#95682B'],['#E4E6EE','#555A78'],['#F1E3EA','#814A64'],['#E9E8E0','#6E6A4E']];
+function tomPet(n){let h=0;const s=String(n||'');for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return TONS[h%TONS.length]}
+const retrato=(p,c)=>{
+  if(p?.foto_url)return `<div class="pic ${c||''}"><img src="${esc(p.foto_url)}" alt=""></div>`;
+  const [bg,fg]=tomPet(p?.nome);
+  return `<div class="pic ${c||''}" style="background:${bg};color:${fg}">${ic('paw')}</div>`};
+const vazio=(i,t,s,b)=>`<div class="empty" style="background:var(--surface);border:1px dashed var(--rule);border-radius:16px;padding:34px 20px">
+  ${ic(i)}<span class="nw">${esc(t)}</span><span class="sm">${esc(s||'')}</span>${b?`<div class="mt">${b}</div>`:''}</div>`;
 
 /* ===== HOJE ===== */
 function vHoje(){
@@ -542,18 +552,19 @@ function vAgenda(){
     <button class="btn o ic" data-mes="-1">${ic('back')}</button>
     <div class="nw" style="font-size:19px">${MES[m]} <span class="mut">${y}</span></div>
     <button class="btn o ic" data-mes="1">${ic('chev')}</button></div>
-    <div class="cal">${cells}</div></div>
-    <div class="row mt xs mut" style="gap:16px;justify-content:center;flex-wrap:wrap">
-      <span>tom mais forte = mais pets</span><span>ponto = passeio ou visita</span></div>`;
+    <div class="cal">${cells}</div>
+    <div class="row xs mut" style="gap:14px;justify-content:center;flex-wrap:wrap;margin-top:13px;padding-top:11px;border-top:1px solid var(--rule2)">
+      <span>tom mais forte, mais pets</span><span>ponto, passeio ou visita</span></div></div>`;
   const fut=D.reservas.filter(r=>r.status!=='cancelada'&&(r.fim||r.inicio)>=today()).sort((a,b)=>a.inicio.localeCompare(b.inicio));
   c+=`<div class="rule"><span>o que vem</span></div>`;
   c+=fut.length?`<div class="list">`+fut.map(r=>{const p=pet(r.pet_id);
     return `<div class="item" data-res="${r.id}"><div class="pic">${ic(SRV[r.tipo])}</div>
-    <div class="tx"><div class="t1">${esc(p?.nome||'')}</div>
-    <div class="t2">${dow(r.inicio)} ${d2dm(r.inicio)}${r.fim&&r.fim!==r.inicio?' a '+d2dm(r.fim):''} · ${m0(r.total)}</div></div>
-    <span class="tag ${r.status==='confirmada'?'ok':r.status==='pendente'?'w':'n'}">${r.status.replace('_',' ')}</span></div>`}).join('')+`</div>`
+    <div class="tx"><div class="t1 trunc">${esc(p?.nome||'')}</div>
+    <div class="t2 trunc">${dow(r.inicio)} ${d2dm(r.inicio)}${r.fim&&r.fim!==r.inicio?' a '+d2dm(r.fim):''} · ${m0(r.total)}</div></div>
+    <span class="tag ${r.status==='confirmada'?'ok':r.status==='pendente'?'w':'n'}">${rot(r.status)}</span></div>`}).join('')+`</div>`
     :vazio('cal','Agenda livre','Nada marcado daqui pra frente.');
-  return page('<span class="mark">calendário</span>','Agenda',`<button class="btn sm" data-nova="hospedagem">${ic('plus')}Reserva</button>`,c)}
+  const proximos=D.reservas.filter(r=>r.status!=='cancelada'&&(r.fim||r.inicio)>=today()).length;
+  return page(`<span class="mark">${proximos?proximos+(proximos===1?' reserva pela frente':' reservas pela frente'):'nada marcado ainda'}</span>`,'Agenda',`<button class="btn sm" data-nova="hospedagem">${ic('plus')}Reserva</button>`,c)}
 
 function verDia(iso){
   const hosp=hospedadosEm(iso),oc=D.ocor.filter(o=>o.data===iso),livre=(D.cfg.max_pets||4)-hosp.length;
@@ -572,9 +583,9 @@ function verDia(iso){
 function vPets(){
   const q=(R.p||'').toLowerCase();
   const l=D.pets.filter(p=>!q||p.nome.toLowerCase().includes(q)||(tutorDoPet(p)?.nome||'').toLowerCase().includes(q));
-  let c=`<div class="f" style="margin-top:6px;position:relative">
-    <input id="bq" placeholder="Buscar pet ou tutor" value="${esc(R.p||'')}" style="padding-left:40px">
-    <span style="position:absolute;left:13px;top:12px;color:var(--ink3);width:18px;height:18px;display:block">${ic('search')}</span></div>`;
+  let c=`<div class="f" style="margin-top:4px;margin-bottom:18px;position:relative">
+    <input id="bq" placeholder="Buscar pet ou tutor" value="${esc(R.p||'')}" style="padding-left:42px;border-radius:12px">
+    <span style="position:absolute;left:14px;top:13px;color:var(--ink3);width:18px;height:18px;display:block">${ic('search')}</span></div>`;
   c+=l.length?`<div class="list">`+l.map(p=>{const t=tutorDoPet(p),aqui=hospedadosHoje().some(r=>r.pet_id===p.id);
     return `<div class="item" data-pet="${p.id}">${retrato(p)}
       <div class="tx"><div class="row" style="gap:7px"><span class="t1">${esc(p.nome)}</span>
@@ -582,7 +593,9 @@ function vPets(){
       <div class="t2 trunc">${esc(t?.nome||'sem tutor')}${p.raca?' · '+esc(p.raca):''}</div></div>
       <span style="color:var(--ink3);width:18px;height:18px">${ic('chev')}</span></div>`}).join('')+`</div>`
     :vazio('paw','Nenhum pet ainda','Cadastre o primeiro e mande a ficha pro tutor.',`<button class="btn" data-novopet="1">${ic('plus')}Cadastrar pet</button>`);
-  return page(`<span class="mark">${D.pets.length} cadastrados</span>`,'Pets',`<button class="btn sm" data-novopet="1">${ic('plus')}Pet</button>`,c)}
+  const naCasa=hospedadosHoje().length;
+  return page(`<span class="mark">${D.pets.length} ${D.pets.length===1?'cadastrado':'cadastrados'}${naCasa?' · '+naCasa+' na casa agora':''}</span>`,
+    'Pets',`<button class="btn sm" data-novopet="1">${ic('plus')}Pet</button>`,c)}
 
 function vPet(){
   const p=pet(R.p);if(!p)return vPets();
@@ -631,7 +644,7 @@ function vPet(){
   c+=rs.length?`<div class="list">`+rs.map(r=>`<div class="item" data-res="${r.id}"><div class="pic">${ic(SRV[r.tipo])}</div>
     <div class="tx"><div class="t1">${d2dm(r.inicio)}${r.fim&&r.fim!==r.inicio?' a '+d2dm(r.fim):''}</div>
     <div class="t2">${r.qtd} ${r.tipo==='hospedagem'?'diárias':'vezes'} · ${m0(r.total)} · ${String(r.inicio).slice(0,4)}</div></div>
-    <span class="tag ${r.status==='concluida'?'n':r.status==='confirmada'?'ok':'w'}">${r.status.replace('_',' ')}</span></div>`).join('')+`</div>`
+    <span class="tag ${r.status==='concluida'?'n':r.status==='confirmada'?'ok':'w'}">${rot(r.status)}</span></div>`).join('')+`</div>`
     :'<p class="sm mut">Nenhum serviço ainda.</p>';
   c+=`<div style="text-align:center;margin-top:26px"><button class="btn-t" data-delpet="${p.id}" style="color:var(--ink3)">excluir ${esc(p.nome)} e todo o histórico</button></div>`;
   return page('<span class="mark">ficha do pet</span>',p.nome,`<button class="btn o ic" data-go="pets">${ic('back')}</button>`,c)}
@@ -650,7 +663,7 @@ function vRes(){
     <div class="panel" style="margin:0"><div class="xs mut">buscar</div>
     <div class="nw" style="font-size:19px">${d2dm(r.fim)} <span class="sm mut">${esc(r.retirada_hora||'')}</span></div></div></div>`;
   c+=`<div class="chips mt">${['pendente','confirmada','em_andamento','concluida','cancelada'].map(s=>
-    `<div class="chip${r.status===s?' on':''}" data-status="${s}">${s.replace('_',' ')}</div>`).join('')}</div>`;
+    `<div class="chip${r.status===s?' on':''}" data-status="${s}">${rot(s)}</div>`).join('')}</div>`;
   if(r.orientacoes)c+=`<div class="panel quiet"><div class="sm">${esc(r.orientacoes)}</div></div>`;
 
   c+=`<div class="rule"><span>acerto</span></div><div class="panel">
@@ -737,7 +750,7 @@ function vFin(){
   const porTipo={};doMes.forEach(r=>porTipo[r.tipo]=(porTipo[r.tipo]||0)+Number(r.total||0));
   if(Object.keys(porTipo).length){c+=`<div class="rule"><span>por serviço</span></div><div class="panel">`;
     c+=Object.entries(porTipo).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="kv">
-      <span class="k">${k}</span><span class="v num">${money(v)}</span></div>`).join('')+`</div>`}
+      <span class="k">${k}</span><span class="v num">${m0(v)}</span></div>`).join('')+`</div>`}
   return page(`<span class="mark">${MES[+mm-1]} de ${yy}</span>`,'Contas','',c)}
 
 /* ===== MAIS ===== */
@@ -746,9 +759,14 @@ function vMais(){
   const it=[['config','gear','Preços e dados',''],['importar','plus','Importar clientes','pela planilha, de uma vez'],
     ['loja','bag','Lojinha',D.produtos.length+' produtos'],
     ['tutores','user','Tutores',D.tutores.length+' cadastrados'],['solic','bell','Pedidos',nov?nov+' novos':'nenhum novo']];
-  let c=`<div class="list">`+it.map(([v,i,l,s])=>`<div class="item" data-sub="${v}">
-    <div class="pic">${ic(i)}</div><div class="tx"><div class="t1">${l}</div><div class="t2">${s}</div></div>
-    <span style="color:var(--ink3);width:18px;height:18px">${ic('chev')}</span></div>`).join('')+`</div>`;
+  const linha=([v,i,l,s])=>`<div class="item" data-sub="${v}">
+    <div class="pic" style="background:var(--brand-s);color:var(--wine)">${ic(i)}</div>
+    <div class="tx"><div class="t1">${l}</div><div class="t2">${s}</div></div>
+    <span style="color:var(--ink3);width:18px;height:18px">${ic('chev')}</span></div>`;
+  let c=`<div class="rule" style="margin-top:6px"><span>o negócio</span></div>
+    <div class="list">${it.slice(0,2).map(linha).join('')}</div>
+    <div class="rule"><span>clientes</span></div>
+    <div class="list">${it.slice(2).map(linha).join('')}</div>`;
   const fot=D.diario.filter(d=>d.foto_url).length;
   c+=`<div class="rule"><span>seus dados</span></div><div class="panel">
     <div class="sm mut" style="margin-bottom:10px">${D.pets.length} pets, ${D.reservas.length} serviços e ${fot} fotos guardados.
