@@ -353,7 +353,9 @@ const appURL=()=>location.origin+location.pathname;
 
 /* ===== ficha do pet ===== */
 const ANAM=[
- {t:'Sobre o pet',i:'paw',f:[{k:'apelido',l:'Como ele é chamado em casa'},{k:'idade',l:'Idade ou data de nascimento'},
+ {t:'Sobre o pet',i:'paw',f:[{k:'apelido',l:'Como ele é chamado em casa'},
+  {k:'raca',l:'Raça'},{k:'porte',l:'Porte',o:['Pequeno','Médio','Grande']},{k:'sexo',l:'Sexo',o:['Macho','Fêmea']},
+  {k:'idade',l:'Idade ou data de nascimento'},
   {k:'peso',l:'Peso aproximado (kg)'},{k:'castrado',l:'É castrado?',o:['Sim','Não']},{k:'sinais',l:'Cor e sinais que ajudam a identificar',ta:1}]},
  {t:'Alimentação',i:'bowl',f:[{k:'racao',l:'Ração (marca e tipo)'},{k:'qtd',l:'Quantidade por refeição'},
   {k:'horarios',l:'Horários das refeições'},{k:'jeito',l:'Como ele come',o:['Come bem sozinho','Precisa de incentivo','Come muito rápido','É seletivo']},
@@ -599,7 +601,9 @@ function vPet(){
   c+=`<div class="rule"><span>tutor</span></div><div class="list"><div class="item" ${t?`data-edittutor="${t.id}"`:''}>
     <div class="pic">${ic('user')}</div><div class="tx"><div class="t1">${esc(t?.nome||'sem tutor')}</div>
     <div class="t2">${esc(t?.telefone||'cadastre o telefone')}</div>${t?.endereco?`<div class="t3 trunc">${esc(t.endereco)}</div>`:''}</div>
-    <span style="color:var(--ink3);width:18px;height:18px">${ic('pen')}</span></div></div>`;
+    <span style="color:var(--ink3);width:18px;height:18px">${ic('pen')}</span></div></div>
+    ${t?`<div class="xs mut" style="margin-top:8px">${t.senha_hash?'Ele já criou a senha do painel.':'Ele cria a senha do painel no primeiro acesso.'}
+    ${t.senha_hash?`<button class="btn-t" data-resetsenha="${t.id}" style="color:var(--rust)">redefinir senha</button>`:''}</div>`:''}`;
 
   c+=`<div class="rule"><span>ficha</span>${p.anamnese_em?`<span class="tag ok">de ${d2br(p.anamnese_em)}</span>`:'<span class="tag w">pendente</span>'}</div>`;
   if(p.anamnese_em){
@@ -795,6 +799,17 @@ function vSolic(){
   return page('<span class="mark">vindo do painel</span>','Pedidos',`<button class="btn o ic" data-go="mais">${ic('back')}</button>`,c)}
 
 
+/* ===== o que a ficha pergunta ao tutor ===== */
+function resumoFicha(){
+  return `<div class="panel quiet" style="margin-top:0">
+    <div class="sm b6" style="margin-bottom:8px">O tutor é quem preenche o resto</div>
+    <div class="sm mut" style="margin-bottom:10px">Pelo link do WhatsApp ele responde em uns três minutos. Isso é o que ele vai informar:</div>
+    ${ANAM.map(b=>`<div class="row" style="gap:9px;align-items:flex-start;padding:5px 0">
+      <span style="width:16px;height:16px;flex:none;color:var(--brand);margin-top:2px">${ic(b.i)}</span>
+      <div><div class="sm b6">${esc(b.t)}</div>
+      <div class="xs mut">${esc(b.f.map(f=>f.l.replace(/\?$/,'').replace(/^(Como ele é chamado|Em caso de|Posso|Mais alguma)/i,m=>m).toLowerCase()).slice(0,5).join(', '))}${b.f.length>5?' e mais':''}</div></div></div>`).join('')}
+    <div class="xs mut" style="margin-top:9px">No fim ele aceita o termo de responsabilidade e a reserva fica confirmada sozinha.</div></div>`}
+
 /* ===== backup e exportação ===== */
 function baixar(nome,conteudo,tipo){
   const b=new Blob([conteudo],{type:tipo+';charset=utf-8'}),u=URL.createObjectURL(b);
@@ -984,16 +999,21 @@ async function importar(){
 /* ===== modais ===== */
 function mPet(id){
   const p=id?pet(id):{};
-  const f=[{k:'nome',l:'Nome do pet'},{k:'especie',l:'Espécie',o:['Cão','Gato','Outro']},{k:'raca',l:'Raça'},
-    {k:'porte',l:'Porte',o:['Pequeno','Médio','Grande']},{k:'sexo',l:'Sexo',o:['Macho','Fêmea']},
-    {k:'resumo',l:'O que você precisa lembrar dele',ta:1,ph:'O Gordo é bipolar, de tarde fica estressado'},
+  const base=[{k:'nome',l:'Nome do pet'},{k:'especie',l:'Espécie',o:['Cão','Gato','Outro']}];
+  const extra=id?[{k:'raca',l:'Raça'},{k:'porte',l:'Porte',o:['Pequeno','Médio','Grande']},{k:'sexo',l:'Sexo',o:['Macho','Fêmea']}]:[];
+  const privados=[{k:'resumo',l:'O que você precisa lembrar dele',ta:1,ph:'O Gordo é bipolar, de tarde fica estressado'},
     {k:'nao_convive',l:'Não pode ficar junto com',ph:'Nome dos pets que não combinam'}];
   const body=`<form id="fpet">${id?'':`<div class="f"><label>Tutor</label>
     <select name="tutor_id" id="tsel"><option value="">cadastrar um novo</option>${D.tutores.map(t=>`<option value="${t.id}">${esc(t.nome)}</option>`).join('')}</select></div>
     <div id="novot"><div class="f"><label>Nome do tutor</label><input name="t_nome"></div>
     <div class="f"><label>WhatsApp do tutor com DDD</label><input name="t_tel" inputmode="numeric" placeholder="11999999999"></div></div>`}
-    ${f.map(x=>field(x,p[x.k])).join('')}
-    <div class="f"><label>Foto</label><input type="file" accept="image/*" id="fotopet"></div></form>`;
+    ${base.map(x=>field(x,p[x.k])).join('')}
+    ${extra.map(x=>field(x,p[x.k])).join('')}
+    <div class="f"><label>Foto</label><input type="file" accept="image/*" id="fotopet"></div>
+    <div class="rule" style="margin-top:22px"><span>só você vê</span><span class="tag">privado</span></div>
+    <p class="xs mut" style="margin:2px 0 12px">Escreva do seu jeito. Nada daqui aparece no painel do tutor, nem na ficha que ele preenche.</p>
+    ${privados.map(x=>field(x,p[x.k])).join('')}
+    ${id?'':`<div class="rule"><span>e depois</span></div>${resumoFicha()}`}</form>`;
   const m=modal(id?'Editar pet':'Novo pet',body,`<button class="btn o grow" data-x>Cancelar</button><button class="btn grow" id="sv">Salvar</button>`);
   const sel=m.querySelector('#tsel'),nt=m.querySelector('#novot');
   if(sel)sel.onchange=()=>nt.style.display=sel.value?'none':'block';
@@ -1133,21 +1153,41 @@ function linkFicha(pid){const p=pet(pid),t=tutorDoPet(p);
   const url=appURL()+'#/ficha/'+p.token;
   const msg=`Oi${t?.nome?' '+t.nome.split(' ')[0]:''}! Aqui é a Lorayne, pet sitter.\n\n`+
     `Pra confirmar a hospedagem do ${p.nome} preciso que você preencha a ficha dele. Leva uns três minutos, é por esse link:\n\n${url}\n\n`+
-    `Guarda esse link. Durante a estadia é por ele que você acompanha as fotos do dia, as datas e o que já ficou pago.`;
-  const m=modal('Mandar ficha',`<p class="sm mut" style="margin:0 0 12px">O tutor preenche, aceita o termo e a reserva fica confirmada sozinha. Depois o mesmo link vira o painel de acompanhamento dele.</p>
+    `Na primeira vez você cria uma senha. Guarda o link e a senha, porque é por ali que você acompanha as fotos do dia, as datas e o que já ficou pago durante a estadia.`;
+  const m=modal('Mandar ficha',`<p class="sm mut" style="margin:0 0 12px">Ao abrir o link, o tutor cria uma senha e preenche a ficha. Depois o mesmo link e a mesma senha viram o painel de acompanhamento dele.</p>
     <div class="mono">${esc(url)}</div><button class="btn o full mt" id="cp">Copiar link</button>
+    <div class="rule"><span>o que vão perguntar pra ele</span></div>${resumoFicha()}
     <div class="rule"><span>mensagem</span></div><div class="panel" style="white-space:pre-wrap;font-size:13.5px">${esc(msg)}</div>`,
     `<button class="btn o" id="cpm">Copiar texto</button>
      ${t?.telefone?`<a class="btn grow" target="_blank" href="${wa(t.telefone,msg)}">${ic('send')}Abrir WhatsApp</a>`:'<span class="sm mut grow">Cadastre o telefone do tutor</span>'}`);
   m.querySelector('#cp').onclick=()=>copy(url);m.querySelector('#cpm').onclick=()=>copy(msg)}
 
 /* ===== PAINEL DO TUTOR ===== */
-let PD=null,PTOKEN=null,PPOLL=null;
-async function portal(token,silencioso){PTOKEN=token;
+let PD=null,PTOKEN=null,PPOLL=null,PSENHA=null,PAPI2=false,PST=null;
+const psKey=t=>'loli_ps_'+t;
+const guardaSenha=v=>{try{v?localStorage.setItem(psKey(PTOKEN),v):localStorage.removeItem(psKey(PTOKEN))}catch(e){}};
+const argsP=o=>PAPI2?{...o,p_senha:PSENHA}:o;
+const semLink=()=>app.innerHTML=`<div class="ph">${ic('search')}<b class="nw" style="font-size:20px">Link não encontrado</b><span class="sm">Peça um novo link pra Lorayne.</span></div>`;
+
+async function portal(token,silencioso){
+  PTOKEN=token;
+  if(!silencioso&&!PSENHA){try{PSENHA=localStorage.getItem(psKey(token))}catch(e){}}
   if(!silencioso)app.innerHTML='<div class="ph"><div class="spin"></div></div>';
-  const {data,error}=await SB.rpc('portal_dados',{p_token:token});
-  if(error||!data){if(silencioso)return;
-    return app.innerHTML=`<div class="ph">${ic('search')}<b class="nw" style="font-size:20px">Link não encontrado</b><span class="sm">Peça um novo link pra Lorayne.</span></div>`}
+
+  if(PST===null){
+    const st=await SB.rpc('portal_status',{p_token:token});
+    if(st.error){PAPI2=false;PST=false}else{PAPI2=true;PST=st.data||false}
+  }
+  if(PAPI2){
+    if(!PST){if(!silencioso)semLink();return}
+    if(!PST.tem_senha){if(!silencioso)telaSenha('criar');return}
+    if(!PSENHA){if(!silencioso)telaSenha('entrar');return}
+  }
+  const {data,error}=await SB.rpc('portal_dados',argsP({p_token:token}));
+  if(error||!data){if(!silencioso)semLink();return}
+  if(data.precisa_senha){PSENHA=null;guardaSenha(null);
+    if(!silencioso)telaSenha('entrar','Senha incorreta. Tente de novo.');return}
+
   const antes=PD?JSON.stringify(PD.reservas):null;
   PD=data;
   if(silencioso){
@@ -1157,7 +1197,52 @@ async function portal(token,silencioso){PTOKEN=token;
   drawPortal();
   clearInterval(PPOLL);
   PPOLL=setInterval(()=>{if(!document.hidden&&navigator.onLine)portal(PTOKEN,true)},45000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&PTOKEN)portal(PTOKEN,true)});}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&PTOKEN&&PD)portal(PTOKEN,true)});
+}
+
+function telaSenha(modo,erro){
+  const criar=modo==='criar',st=PST||{};
+  app.innerHTML=`<div class="hd"><div class="kick"><span class="mark">${esc(st.responsavel||'Lorayne')} · pet sitter</span></div>
+    <h1>${esc(st.negocio||'Loli Pet Sitter')}</h1></div>
+    <div class="pg">
+    <div class="slab" style="border-radius:22px;margin-top:4px">
+      <div class="lbl">${criar?'primeiro acesso':'bem-vindo de volta'}</div>
+      <div class="nw" style="font-size:25px;line-height:1.15;margin-top:4px">
+        ${criar?`Crie a senha do painel do ${esc(st.pet||'seu pet')}`:`Painel do ${esc(st.pet||'seu pet')}`}</div>
+      <p class="sm" style="opacity:.82;margin:11px 0 0">${criar
+        ? `Seu cadastro já está feito no telefone que termina em ${esc(st.fim_telefone||'····')}. Só falta escolher uma senha pra proteger as informações do seu pet.`
+        : 'Digite a senha que você criou no primeiro acesso.'}</p></div>
+    ${erro?`<div class="panel quiet" style="border-color:var(--rust)"><b class="sm" style="color:var(--rust)">${esc(erro)}</b></div>`:''}
+    ${st.bloqueado?`<div class="panel quiet" style="border-color:var(--ochre)"><b class="sm" style="color:var(--ochre)">Muitas tentativas seguidas. Espere uns 15 minutos.</b></div>`:''}
+    <div class="f" style="margin-top:18px"><label>${criar?'Escolha uma senha':'Senha'}</label>
+      <input type="password" id="ps1" autocomplete="${criar?'new-password':'current-password'}" inputmode="text"></div>
+    ${criar?`<div class="f"><label>Repita a senha</label><input type="password" id="ps2" autocomplete="new-password"></div>`:''}
+    <button class="btn full" id="psgo">${criar?'Criar senha e continuar':'Entrar'}</button>
+    <p class="xs mut mt" style="text-align:center">${criar
+      ? 'Guarde essa senha. Ela vale pra todos os seus pets com a Lorayne.'
+      : 'Esqueceu? Peça pra Lorayne liberar uma senha nova.'}</p></div>`;
+  const go_=async()=>{
+    const b=$('#psgo'),v=$('#ps1').value;
+    if(!v||v.length<4)return toast('A senha precisa de pelo menos 4 caracteres');
+    if(criar&&v!==$('#ps2').value)return toast('As duas senhas estão diferentes');
+    b.disabled=true;b.textContent='Um instante';
+    if(criar){
+      const r=await SB.rpc('portal_criar_senha',{p_token:PTOKEN,p_senha:v});
+      if(r.error||!r.data?.ok){b.disabled=false;b.textContent='Criar senha e continuar';
+        return toast(r.data?.erro||'Não consegui criar a senha')}
+      PST.tem_senha=true;
+    }else{
+      const r=await SB.rpc('portal_entrar',{p_token:PTOKEN,p_senha:v});
+      if(r.error||!r.data?.ok){b.disabled=false;b.textContent='Entrar';
+        if(r.data?.erro?.includes('tentativas'))PST.bloqueado=true;
+        return telaSenha('entrar',r.data?.erro||'Não consegui entrar')}
+    }
+    PSENHA=v;guardaSenha(v);portal(PTOKEN);
+  };
+  $('#psgo').onclick=go_;
+  $('#ps1').onkeydown=e=>{if(e.key==='Enter'&&!criar)go_()};
+  (criar?$('#ps2'):$('#ps1')).onkeydown=e=>{if(e.key==='Enter')go_()};
+}
 
 function drawPortal(){
   const {pet:p,tutor:t,config:c,reservas:rs,produtos:pr,dias_total}=PD;
@@ -1232,10 +1317,10 @@ function drawPortal(){
   app.querySelector('#ppix')?.addEventListener('click',()=>{copy(pix);toast('PIX copiado, cole no app do banco')});
   app.querySelector('#pedit')?.addEventListener('click',()=>portalForm(PD.pet,PD.config));
   app.querySelector('#pbt')?.addEventListener('click',async()=>{
-    await SB.rpc('portal_solicitar',{p_token:PTOKEN,p_tipo:'banho_tosa',p_detalhe:'Pedido de banho e tosa pelo painel'});
+    await SB.rpc('portal_solicitar',argsP({p_token:PTOKEN,p_tipo:'banho_tosa',p_detalhe:'Pedido de banho e tosa pelo painel'}));
     toast('Pedido enviado pra Lorayne')});
   app.querySelectorAll('[data-pprod]').forEach(b=>b.onclick=async()=>{
-    await SB.rpc('portal_solicitar',{p_token:PTOKEN,p_tipo:'produto',p_detalhe:b.dataset.pprod});toast('Pedido enviado')})}
+    await SB.rpc('portal_solicitar',argsP({p_token:PTOKEN,p_tipo:'produto',p_detalhe:b.dataset.pprod}));toast('Pedido enviado')})}
 
 function portalForm(p,c){let st=0;const dados={...(p.anamnese||{})};let termo=!!p.termo_aceito;
   const m=modal('Ficha do '+p.nome,'<div id="an"></div>',
@@ -1257,7 +1342,7 @@ function portalForm(p,c){let st=0;const dados={...(p.anamnese||{})};let termo=!!
   m.querySelector('#next').onclick=async()=>{grab();if(st<ANAM.length){st++;return draw()}
     if(!termo)return toast('Marque que você concorda com o termo');
     const b=m.querySelector('#next');b.disabled=true;b.textContent='Enviando';
-    const {error}=await SB.rpc('portal_anamnese',{p_token:PTOKEN,p_anamnese:dados,p_termo:termo});
+    const {error}=await SB.rpc('portal_anamnese',argsP({p_token:PTOKEN,p_anamnese:dados,p_termo:termo}));
     if(error){b.disabled=false;b.textContent='Confirmar';return toast('Não consegui enviar, tenta de novo')}
     m.remove();toast('Prontinho, hospedagem confirmada');portal(PTOKEN)};
   draw()}
@@ -1345,6 +1430,9 @@ app.addEventListener('click',async e=>{
   const dp=q('[data-delpag]');if(dp)return apagar('pagamentos',dp.dataset.delpag);
   const dd=q('[data-deldia]');if(dd)return apagar('diario',dd.dataset.deldia);
   const dc=q('[data-deloc]');if(dc)return apagar('ocorrencias',dc.dataset.deloc);
+  const rs2=q('[data-resetsenha]');if(rs2)return confirmar('O tutor vai criar uma senha nova no próximo acesso. Continuar?',async()=>{
+    const {error}=await SB.from('tutores').update({senha_hash:null,senha_em:null,tentativas:0,bloqueado_ate:null}).eq('id',rs2.dataset.resetsenha);
+    if(error)return toast('Erro: '+error.message);await loadAll();toast('Senha liberada');render()});
   const dpe=q('[data-delpet]');if(dpe)return confirmar('Excluir o pet e todo o histórico dele?',()=>{apagar('pets',dpe.dataset.delpet);go('pets')});
   const dre=q('[data-delres]');if(dre)return confirmar('Excluir essa reserva?',()=>{apagar('reservas',dre.dataset.delres);go('hoje')});
   const ir=q('[data-imprm]');if(ir){IMP.splice(Number(ir.dataset.imprm),1);return render()}
