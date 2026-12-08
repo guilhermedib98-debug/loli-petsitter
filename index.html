@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Loli">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAFQUlEQVR4Xu3bO28cVQCG4e/MbddeC9EEUYQiBfRuaDFFKJD4AYgCUcJfyG8hiB4qLjUNIkCNuLSRLCVCMpGyvuzszqAz9jgJWa+RPfaOv3kfyYpkr3Z9Nm9mz5xzEu7fu1cLMJGYjANoEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsEDSsZFajWSGE0Ouh1nXd69/vphhM0OVsJvU0mpCmStP0pjTTa4MIOl6dX7t9WyFNpF5dCGspJDqcTvV0b08hYQZ4WfZB11WlfDzW+598rHzrFamaS32ZflSVlOb688FP+uGrrzXa3Gx+X1ycfdCtxXyubFFK8/4EHeMNSaaKiDszmKDjVbm5MWy/+qD9ndAZJm2wQtCwMpgpxwvTjVU3hV0v7a14rXZtvO9r5DeJfdBxKWxelvr28/tKknT5WnQIzWNevXVLdz/68NLr1c3NXjHW7l9/6MdvvlOW50ufM64gxpiPDg6Uj0ascHTAPugo7sLtPXp85m5cjKrZeOlSCJodHurv3V3lRbFyJzBJEiVsrHRiEEFHzVXyDO1H/qrHXET8dIgxnxd0s9fT9VRnoAYT9HlnJeLPz3vMRbTPexXPjZexygErBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rBA0rmdVocCpJll+rakl1Vdm+UwRtqK5rHUynzZ+tEEOWFEKi0cbYcNTHCNpICEHVYqFiPNb2zjvKikKKV+MgxbZDmupoOtVvD37WYj5vHu+GoM3Eq3I+Gml7Z0fKi5dGd/T0iX7/5VctzMbdImhD7ZRjNKmlxSLOM5rvhTzX0XTfcMTPELSpeFPY3Bg2c42ToJNE8cuZ9+gwOAQNKwQNKwQNKwQNKwQNKyzbXbG4G3ddO3Lta13X6/XRYII+67BOFAOIP+96jbaqKs0OD5tNjefPVVyVOI5FWTZb30M1mKD/e1jneUkIms1mmux3uItWV9qYTPTGW28qzfKTo0FX7fgsx8bWZOU/YGf2QccrY5Zlevu9u8pGo9PDOi9qQ9g63lm7pOZKPy/1+p07+uCzTy/5bBdUlidj9TuAtIp90DHQJE21/e6OQvE/PorLowsWtERVqY5nKdZgqPNo/6BPxCnHuLlyzpuzDcvE73Y9jx5qWOsymKBPD+vEqAf2MTwkgwn6dKWhgznyTdSsslzTass6DSbovCgU0lxK0zixWOd7vhah+Q9YSfM+OBtE0PHq9PjhQxWbE2lx9hzaWXPAP8u0/8+Ta1kTXxf7oONN3rws9f0XX67rPe6ZoDRLbW9W7YNuZXnc3EB0HbuW6zKYoJ3/EvEMp+1ghaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBhhaBh5V9XICgEmQjQNQAAAABJRU5ErkJggg==">
 <title>Loli Pet Sitter</title>
 <style>
@@ -222,31 +223,40 @@ a{color:inherit;text-decoration:none}
 .qk:active,.pill-a:active,.chip:active{transform:scale(.96)}
 .toast{animation:rise .22s cubic-bezier(.22,.9,.3,1)}
 
-/* tour */
-.tour{position:fixed;inset:0;z-index:80;background:var(--paper);display:flex;flex-direction:column;animation:fi .25s}
-.tour-b{flex:1;overflow-y:auto;padding:26px 24px 10px;display:flex;flex-direction:column;justify-content:center}
-.tour-b>*{animation:rise .36s cubic-bezier(.22,.9,.3,1) backwards}
-.tour-b>*:nth-child(2){animation-delay:.07s}.tour-b>*:nth-child(3){animation-delay:.12s}
-.tour-f{padding:14px 24px calc(18px + env(safe-area-inset-bottom));border-top:1px solid var(--rule);display:flex;gap:12px;align-items:center;background:var(--surface)}
-.dots{display:flex;gap:5px;flex:1;align-items:center}
-.dots i{width:6px;height:6px;border-radius:99px;background:var(--rule);transition:all .25s cubic-bezier(.22,.9,.3,1)}
-.dots i.on{background:var(--wine);width:20px}
-.tour h2{font-family:Gloock,Georgia,serif;font-weight:400;font-size:28px;line-height:1.1;margin:0 0 8px;letter-spacing:-.018em}
-.tour p{margin:0;color:var(--ink2);font-size:15.5px;line-height:1.55}
-.tour .who{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:99px;margin-bottom:14px;letter-spacing:.03em}
-.tour .who.me{background:var(--brand-s);color:var(--wine)}
-.tour .who.tu{background:var(--sage-s);color:var(--sage)}
-.art{background:var(--surface);border:1px solid var(--rule);border-radius:18px;padding:16px;margin-bottom:24px;pointer-events:none;min-height:168px;display:flex;flex-direction:column;justify-content:center}
-.art .mini{font-size:13px}
-.art .item{padding:9px 0}
-.art .pic{width:34px;height:34px;border-radius:10px}
-.art .pic svg{width:16px;height:16px}
-.art .t1{font-size:13.5px}.art .t2{font-size:11.5px}
-.art .slab{padding:15px;border-radius:3px 3px 16px 16px;margin:0}
-.art .slab .big{font-size:33px}
-.art .paws svg{width:15px;height:15px}
-.art .tag{font-size:10px;padding:2px 7px}
-.art .btn{padding:8px 12px;font-size:12.5px;border-radius:9px}
+/* tour guiado */
+.tt{position:fixed;inset:0;z-index:80;pointer-events:auto;animation:fi .22s}
+.tt-hole{position:absolute;border-radius:16px;box-shadow:0 0 0 4000px rgba(44,30,30,.62);
+ outline:2px solid var(--brand);outline-offset:3px;
+ transition:top .38s cubic-bezier(.3,.9,.25,1),left .38s cubic-bezier(.3,.9,.25,1),width .38s cubic-bezier(.3,.9,.25,1),height .38s cubic-bezier(.3,.9,.25,1),opacity .2s}
+.tt-hole.none{outline:none;opacity:1}
+.tt-card{position:absolute;left:50%;width:calc(100% - 34px);max-width:430px;background:var(--surface);
+ border-radius:17px;padding:17px 18px 14px;box-shadow:0 14px 44px rgba(44,30,30,.26);
+ transition:top .38s cubic-bezier(.3,.9,.25,1),transform .38s cubic-bezier(.3,.9,.25,1)}
+.tt-card .bd{animation:ttin .3s cubic-bezier(.22,.9,.3,1)}
+@keyframes ttin{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.tt-card .who{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;
+ padding:3px 9px;border-radius:99px;margin-bottom:9px;letter-spacing:.04em}
+.tt-card .who.me{background:var(--brand-s);color:var(--wine)}
+.tt-card .who.tu{background:var(--sage-s);color:var(--sage)}
+.tt-card h3{font-family:Gloock,Georgia,serif;font-weight:400;font-size:21px;line-height:1.15;margin:0 0 5px;letter-spacing:-.015em}
+.tt-card p{margin:0;font-size:14.5px;line-height:1.5;color:var(--ink2)}
+.tt-f{display:flex;align-items:center;gap:10px;margin-top:14px}
+.tt-dots{display:flex;gap:4px;flex:1;min-width:0;flex-wrap:nowrap;overflow:hidden}
+.tt-dots i{flex:none}
+.tt-dots i{width:5px;height:5px;border-radius:99px;background:var(--rule);transition:all .25s}
+.tt-dots i.on{background:var(--wine);width:16px}
+.tt-arrow{position:absolute;width:14px;height:14px;background:var(--surface);transform:rotate(45deg);left:calc(50% - 7px)}
+.tt-skip{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:14px;z-index:2;
+ background:rgba(255,253,252,.92);border:0;border-radius:99px;padding:7px 14px;font-size:12.5px;font-weight:600;color:var(--ink);cursor:pointer}
+.tt-art{background:var(--paper);border:1px solid var(--rule2);border-radius:12px;padding:12px;margin-bottom:12px;pointer-events:none}
+.tt-art .item{padding:7px 0}.tt-art .pic{width:30px;height:30px;border-radius:9px}
+.tt-art .pic svg{width:14px;height:14px}.tt-art .t1{font-size:12.5px}.tt-art .t2{font-size:11px}
+.tt-art .slab{padding:13px;border-radius:3px 3px 14px 14px;margin:0}
+.tt-art .slab .big{font-size:26px}.tt-art .kv{padding:3px 0}.tt-art .kv .k{font-size:11.5px}.tt-art .kv .v{font-size:12.5px}
+.tt-art .qk{font-size:11.5px;padding:6px 10px}.tt-art .qk svg{width:13px;height:13px}
+.tt-step{display:flex;gap:10px;align-items:flex-start;padding:7px 0;font-size:14px}
+.tt-step b{flex:none;width:19px;height:19px;border-radius:50%;background:var(--wine);color:#fff;
+ font-size:11px;display:grid;place-items:center;margin-top:1px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -738,84 +748,117 @@ function vSolic(){
   return page('<span class="mark">vindo do painel</span>','Pedidos',`<button class="btn o ic" data-go="mais">${ic('back')}</button>`,c)}
 
 
-/* ===== tutorial guiado ===== */
-const TOUR_KEY='loli_tour_1';
+/* ===== tutorial guiado (coach marks) ===== */
+const TOUR_KEY='loli_tour_2';
+let TI=0, TW=null, PROMPT_INSTALL=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();PROMPT_INSTALL=e});
+
+function dispositivo(){
+  const ua=navigator.userAgent, nav=navigator;
+  const iOS=/iPad|iPhone|iPod/.test(ua)||(nav.platform==='MacIntel'&&nav.maxTouchPoints>1);
+  const android=/Android/.test(ua);
+  const instalado=matchMedia('(display-mode: standalone)').matches||nav.standalone===true;
+  let nome='este navegador',passos=[];
+  if(iOS){
+    const firefox=/FxiOS/.test(ua), chrome=/CriOS/.test(ua), edge=/EdgiOS/.test(ua);
+    nome=chrome?'Chrome no iPhone':edge?'Edge no iPhone':firefox?'Firefox no iPhone':'Safari no iPhone';
+    passos=firefox
+      ?['Toque no menu de três riscos, no canto','Escolha Compartilhar','Toque em Adicionar à Tela de Início','Confirme em Adicionar']
+      :['Toque no botão de compartilhar, o quadrado com a seta pra cima','Role a lista e toque em Adicionar à Tela de Início','Confirme em Adicionar, no canto de cima'];
+  }else if(android){
+    const samsung=/SamsungBrowser/.test(ua), firefox=/Firefox/.test(ua);
+    nome=samsung?'Samsung Internet':firefox?'Firefox no Android':'Chrome no Android';
+    passos=samsung?['Toque no menu de três riscos, embaixo','Escolha Adicionar página a','Toque em Tela inicial']
+      :firefox?['Toque no menu de três pontinhos','Escolha Instalar','Confirme em Adicionar']
+      :['Toque no menu de três pontinhos, em cima','Escolha Instalar aplicativo ou Adicionar à tela inicial','Confirme em Instalar'];
+  }else{
+    const edge=/Edg\//.test(ua), chrome=/Chrome\//.test(ua);
+    nome=edge?'Edge no computador':chrome?'Chrome no computador':'navegador do computador';
+    passos=(edge||chrome)?['Procure o ícone de instalar na barra de endereço, do lado direito','Clique nele e confirme em Instalar']
+      :['Abra pelo Chrome ou pelo Edge para conseguir instalar','No celular funciona em qualquer navegador'];
+  }
+  return {iOS,android,instalado,nome,passos};
+}
+
 const TOUR=[
- {w:0,h:'Bem-vinda ao seu app',p:'Aqui fica tudo que hoje está no caderno e no WhatsApp: quem está na sua casa, quem chega, quem já pagou e o que cada pet precisa. Dá uma olhada rápida no que ele faz.',
+ {v:'hoje',h:'Bem-vinda ao seu app',p:'Vou te mostrar em um minuto onde fica cada coisa. Pode ir avançando que eu navego junto com você.',
   art:()=>`<div class="slab"><div class="row b" style="align-items:flex-start">
-    <div><div class="lbl">em casa agora</div><div class="big">2<i> de 4</i></div>
-    <div class="paws">${ic('paw','on')}${ic('paw','on')}${ic('paw')}${ic('paw')}</div></div>
-    <div class="side"><div class="lbl">a receber</div><div class="v">R$ 870</div></div></div></div>`},
- {w:1,h:'A tela de abrir',p:'Você entra e já vê quem está na casa, quem chega hoje e quanto está em aberto. Um toque em Chegou ou Foi embora marca a entrada e a saída, sem preencher nada.',
-  art:()=>`<div class="list"><div class="item"><div class="pic">${ic('paw')}</div>
-    <div class="tx"><div class="t1">Mel chega</div><div class="t2">14:00</div></div>
-    <span class="btn s sm">Chegou</span></div>
-    <div class="item"><div class="pic">${ic('paw')}</div>
-    <div class="tx"><div class="t1">Gordo</div><div class="t2">3º dia · sai sex 11/12</div></div>
-    <span class="tag ok dot">na casa</span></div></div>`},
- {w:1,h:'Cadastrar é rápido',p:'Nome do pet, nome do tutor e o WhatsApp dele. Só isso. O resto quem preenche é o tutor, e você não precisa ficar perguntando coisa por coisa no chat.',
-  art:()=>`<div class="mini"><div class="f" style="margin-bottom:9px"><label>Nome do pet</label>
-    <div style="padding:9px 11px;border:1px solid var(--rule);border-radius:9px;background:var(--paper);font-size:13px">Gordo</div></div>
-    <div class="f" style="margin-bottom:9px"><label>WhatsApp do tutor</label>
-    <div style="padding:9px 11px;border:1px solid var(--rule);border-radius:9px;background:var(--paper);font-size:13px">11 97777-6666</div></div>
-    <div class="btn full">Salvar</div></div>`},
- {w:2,h:'O tutor preenche a ficha',p:'Assim que você salva, o app abre o WhatsApp dele com a mensagem pronta e um link. Ele clica, responde em três minutos e aceita o termo de responsabilidade.',
-  art:()=>`<div class="mini"><div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
-    <div class="row" style="gap:8px;margin-bottom:10px"><span style="width:17px;height:17px;color:var(--brand)">${ic('bowl')}</span>
-    <b style="font-size:14px">Alimentação</b></div>
-    <div class="kv"><span class="k">Ração</span><span class="v">Golden Mini Bits</span></div>
-    <div class="kv"><span class="k">Horários</span><span class="v">7h e 18h</span></div>
-    <div class="kv"><span class="k">Não pode comer</span><span class="v">Frango</span></div></div>`},
- {w:2,h:'E a reserva se confirma sozinha',p:'Quando ele termina a ficha, a reserva sai de pendente e vira confirmada. Você vê na hora, sem precisar cobrar ninguém.',
-  art:()=>`<div class="mini"><div class="chips" style="padding-bottom:0">
-    <span class="chip">pendente</span><span class="chip on">confirmada</span><span class="chip">em andamento</span></div>
-    <div class="row b" style="margin-top:12px"><span class="t2">ficha do Gordo</span><span class="tag ok">preenchida</span></div></div>`},
- {w:1,h:'O diário do dia',p:'Comeu, xixi, cocô, passeou, remédio, dormiu. Um toque em cada e pronto. Se quiser, tira uma foto na hora. Tudo isso aparece pro tutor no mesmo instante.',
-  art:()=>`<div class="quick" style="margin-bottom:12px"><span class="qk">${ic('bowl')}Comeu</span>
-    <span class="qk">${ic('drop')}Xixi</span><span class="qk">${ic('paw')}Passeou</span></div>
-    <div class="tl"><div class="te"><div class="row b" style="align-items:baseline">
-    <span class="b6 sm">Passeou na praça 😊</span><span class="hr">17:40</span></div></div>
-    <div class="te"><div class="row b" style="align-items:baseline">
-    <span class="b6 sm">Comeu tudo e pediu mais</span><span class="hr">12:10</span></div></div></div>`},
- {w:2,h:'O que o tutor acompanha',p:'O mesmo link vira o painel dele. Mostra em que dia da estadia o pet está, as fotos do dia, as suas orientações e quanto falta pagar. É o que faz ele indicar você pros amigos.',
-  art:()=>`<div class="slab" style="border-radius:16px"><div class="row b" style="align-items:flex-start">
-    <div><div class="lbl">falta pagar</div><div class="big" style="font-size:28px">R$ 270</div></div>
-    <div class="side"><div class="lbl">de R$ 470</div><div class="v" style="font-size:16px">R$ 200 pago</div></div></div>
-    <div class="meter" style="margin-top:10px"><i style="width:42%"></i></div></div>
-    <div class="quick" style="margin-top:12px"><span class="qk">${ic('cut')}Pedir banho e tosa</span></div>`},
- {w:1,h:'Cobrar sem constrangimento',p:'O app soma o que cada um deve e monta a mensagem de cobrança com o código PIX dentro, já com o valor certo. Você só abre o WhatsApp e manda.',
-  art:()=>`<div class="list"><div class="item"><div class="pic">${ic('paw')}</div>
-    <div class="tx"><div class="t1">Mel</div><div class="t2">08/12 · falta <b style="color:var(--rust)">R$ 300</b></div></div>
-    <span class="btn s sm">Recebi</span></div>
-    <div class="item"><div class="pic">${ic('paw')}</div>
-    <div class="tx"><div class="t1">Gordo</div><div class="t2">06/12 · falta <b style="color:var(--rust)">R$ 270</b></div></div>
-    <span class="btn s sm">Recebi</span></div></div>`},
- {w:1,h:'A casa não lota sem você saber',p:'O calendário escurece conforme o dia enche. Se uma reserva nova passar do limite de 4 pets, ou cruzar com um pet que você marcou que não combina com o outro, ele avisa antes de salvar.',
-  art:()=>`<div class="cal" style="gap:3px">${['d','s','t','q','q','s','s'].map(d=>`<div class="dw">${d}</div>`).join('')}
-    ${[['',''],['',''],['1',''],['2','o1'],['3','o2'],['4','full'],['5','o1']].map(([n,c])=>`<div class="cd ${c}">${n}</div>`).join('')}</div>
-    <div class="panel quiet" style="margin-top:10px;padding:10px 12px"><b class="sm" style="color:var(--rust)">Casa lotada em 04/12</b></div>`},
- {w:0,h:'Deixa na tela de início',p:'Toca no botão de compartilhar do navegador e escolhe Adicionar à Tela de Início. Ele vira um ícone igual aos outros apps e abre em tela cheia, sem a barra do navegador.',
-  art:()=>`<div class="row" style="gap:14px;align-items:center"><div class="logo" style="width:54px;height:54px;border-radius:14px;background:var(--brand);display:grid;place-items:center;color:#fff;font-size:26px;font-family:Gloock,serif">L</div>
-    <div><div class="b6">Loli</div><div class="t2">na sua tela de início</div></div></div>`}
+   <div><div class="lbl">em casa agora</div><div class="big">2<i> de 4</i></div></div>
+   <div class="side"><div class="lbl">a receber</div><div class="v">R$ 870</div></div></div></div>`},
+ {v:'hoje',s:'.slab',w:1,h:'Sua casa de relance',p:'Quantos pets estão com você agora, do limite de 4, e quanto está em aberto somando todo mundo que te deve.'},
+ {v:'hoje',s:'.acts',w:1,h:'Criar é por aqui',p:'Hospedagem, passeio ou visita na casa do cliente. O valor sai do preço que você definiu e dá pra mexer na hora.'},
+ {v:'hoje',s:'.hd .btn',w:1,h:'Comece cadastrando um pet',p:'Só o nome do pet, o nome do tutor e o WhatsApp dele. O resto quem preenche é o tutor.'},
+ {v:'pets',s:'.pg',w:1,h:'Todos os pets ficam aqui',p:'Com foto, histórico, quanto cada um já ficou e o que você precisa lembrar de cada um. Dá pra buscar pelo nome do pet ou do tutor.'},
+ {v:'pets',w:2,h:'O tutor preenche a ficha',p:'Quando você salva o pet, o app abre o WhatsApp dele com a mensagem e um link. Ele responde em três minutos, aceita o termo, e a reserva vira confirmada sozinha.',
+  art:()=>`<div class="steps" style="margin-bottom:9px"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+   <div class="row" style="gap:7px;margin-bottom:6px"><span style="width:15px;height:15px;color:var(--brand)">${ic('bowl')}</span><b style="font-size:13px">Alimentação</b></div>
+   <div class="kv"><span class="k">Ração</span><span class="v">Golden Mini Bits</span></div>
+   <div class="kv"><span class="k">Horários</span><span class="v">7h e 18h</span></div>`},
+ {v:'pets',w:2,h:'E ele acompanha pelo mesmo link',p:'Depois da ficha, aquele link vira o painel dele: em que dia da estadia o pet está, as fotos do dia, suas orientações e quanto falta pagar, com o PIX pronto pra copiar.',
+  art:()=>`<div class="slab" style="border-radius:14px"><div class="row b" style="align-items:flex-start">
+   <div><div class="lbl">falta pagar</div><div class="big">R$ 270</div></div>
+   <div class="side"><div class="lbl">de R$ 470</div><div class="v" style="font-size:15px">R$ 200 pago</div></div></div>
+   <div class="meter" style="margin-top:9px"><i style="width:42%"></i></div></div>`},
+ {v:'hoje',w:1,h:'O diário é o que encanta',p:'Dentro da reserva tem seis botões de um toque: comeu, xixi, cocô, passeou, remédio, dormiu. E foto tirada na hora. Tudo aparece pro tutor na mesma hora.',
+  art:()=>`<div class="quick"><span class="qk">${ic('bowl')}Comeu</span><span class="qk">${ic('drop')}Xixi</span><span class="qk">${ic('paw')}Passeou</span></div>`},
+ {v:'agenda',s:'.panel',w:1,h:'A casa não lota sem você saber',p:'O dia escurece conforme enche e fica sólido quando bate as 4 vagas. Se uma reserva nova passar do limite, ou cruzar com um pet que não combina com o outro, ele avisa antes de salvar.'},
+ {v:'fin',s:'.slab',w:1,h:'Quanto entrou e quanto falta',p:'Faturamento do mês, ticket médio, ocupação da casa e a lista de quem está devendo. O botão de cobrar abre o WhatsApp com a mensagem e o código PIX já com o valor certo.'},
+ {v:'mais',s:'.list',w:1,h:'Preços, lojinha e clientes',p:'Aqui você ajusta os valores das diárias, cadastra os produtos da lojinha e importa todos os clientes de uma vez pela planilha.'},
+ {v:'hoje',s:'.nav',w:1,h:'São cinco telas, só isso',p:'Hoje pro dia a dia, Agenda pro calendário, Pets pras fichas, Contas pro dinheiro e Mais pros ajustes.'},
+ {v:'hoje',instalar:1,h:'Deixa na tela do celular',p:''}
 ];
+
+function tourArt(t){
+  if(t.instalar){const d=dispositivo();
+    if(d.instalado)return `<div class="tt-art" style="text-align:center"><b class="sm">Já está instalado. Pode fechar o navegador e abrir pelo ícone.</b></div>`;
+    return `<div class="tt-art">${d.passos.map((p,i)=>`<div class="tt-step"><b>${i+1}</b><span>${esc(p)}</span></div>`).join('')}</div>`}
+  return t.art?`<div class="tt-art">${t.art()}</div>`:''}
+
 function abrirTour(i){
-  i=i||0;
-  const t=TOUR[i],ult=i===TOUR.length-1;
+  TI=Math.max(0,Math.min(TOUR.length-1,i||0));
+  const t=TOUR[TI];
+  if(!TW){TW=document.createElement('div');TW.className='tt';
+    TW.innerHTML='<div class="tt-hole none"></div><div class="tt-card"><div class="tt-arrow" hidden></div><div class="bd"></div></div><button class="tt-skip">Sair do tutorial</button>';
+    document.body.appendChild(TW);
+    TW.querySelector('.tt-skip').onclick=fecharTour}
+  if(R.v!==t.v){go(t.v)}
+  requestAnimationFrame(()=>posicionarTour());
+}
+function fecharTour(){try{localStorage.setItem(TOUR_KEY,'1')}catch(e){}TW?.remove();TW=null}
+function posicionarTour(){
+  const t=TOUR[TI],hole=TW.querySelector('.tt-hole'),card=TW.querySelector('.tt-card'),
+        arrow=TW.querySelector('.tt-arrow'),bd=TW.querySelector('.bd');
+  const d=t.instalar?dispositivo():null;
   const quem=t.w===1?'<span class="who me">SÓ VOCÊ VÊ</span>':t.w===2?'<span class="who tu">O TUTOR VÊ</span>':'';
-  let w=document.querySelector('.tour');
-  if(!w){w=document.createElement('div');w.className='tour';document.body.appendChild(w)}
-  w.innerHTML=`<div class="tour-b"><div class="art">${t.art()}</div>
-    <div>${quem}<h2>${esc(t.h)}</h2><p>${esc(t.p)}</p></div></div>
-    <div class="tour-f"><div class="dots">${TOUR.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div>
-    ${i?`<button class="btn o sm" id="tprev">Voltar</button>`:`<button class="btn o sm" id="tskip">Pular</button>`}
-    <button class="btn" id="tnext">${ult?'Começar':'Avançar'}</button></div>`;
-  w.querySelector('.tour-b').scrollTop=0;
-  const fim=()=>{try{localStorage.setItem(TOUR_KEY,'1')}catch(e){}w.remove()};
-  w.querySelector('#tnext').onclick=()=>ult?fim():abrirTour(i+1);
-  w.querySelector('#tprev')?.addEventListener('click',()=>abrirTour(i-1));
-  w.querySelector('#tskip')?.addEventListener('click',fim);
+  const texto=t.instalar?(d.instalado?'Pronto, já está na sua tela de início.':`Pelo ${esc(d.nome)}, o caminho é esse:`):esc(t.p);
+  bd.innerHTML=`${tourArt(t)}${quem}<h3>${esc(t.h)}</h3>${texto?`<p>${texto}</p>`:''}
+    ${t.instalar&&PROMPT_INSTALL?`<button class="btn full" id="ttinst" style="margin-top:12px">${ic('plus')}Instalar agora</button>`:''}
+    <div class="tt-f"><div class="tt-dots">${TOUR.map((_,k)=>`<i class="${k===TI?'on':''}"></i>`).join('')}</div>
+    ${TI?'<button class="btn o sm" id="ttprev">Voltar</button>':''}
+    <button class="btn sm" id="ttnext">${TI===TOUR.length-1?'Começar a usar':'Próximo'}</button></div>`;
+  bd.querySelector('#ttnext').onclick=()=>TI===TOUR.length-1?fecharTour():abrirTour(TI+1);
+  bd.querySelector('#ttprev')?.addEventListener('click',()=>abrirTour(TI-1));
+  bd.querySelector('#ttinst')?.addEventListener('click',async()=>{
+    const p=PROMPT_INSTALL;if(!p)return;PROMPT_INSTALL=null;p.prompt();
+    const r=await p.userChoice;toast(r.outcome==='accepted'?'Instalando':'Tudo bem, dá pra instalar depois')});
+
+  const el=t.s?document.querySelector(t.s):null;
+  const H=innerHeight,cardH=card.offsetHeight||220;
+  if(!el){hole.classList.add('none');hole.style.cssText+=';top:50%;left:50%;width:0;height:0';
+    arrow.hidden=true;card.style.top=Math.max(14,(H-cardH)/2)+'px';card.style.transform='translateX(-50%)';return}
+  el.scrollIntoView({block:'center',behavior:'smooth'});
+  setTimeout(()=>{
+    const r=el.getBoundingClientRect(),pad=6;
+    hole.classList.remove('none');
+    hole.style.top=(r.top-pad)+'px';hole.style.left=(r.left-pad)+'px';
+    hole.style.width=(r.width+pad*2)+'px';hole.style.height=(r.height+pad*2)+'px';
+    const abaixo=r.bottom+cardH+28<H, top=abaixo?r.bottom+18:Math.max(14,r.top-cardH-18);
+    card.style.top=top+'px';card.style.transform='translateX(-50%)';
+    arrow.hidden=false;arrow.style.top=abaixo?'-7px':(cardH-7)+'px';
+  },t.s==='.nav'?60:330);
 }
 function tourPendente(){try{return !localStorage.getItem(TOUR_KEY)}catch(e){return false}}
+addEventListener('resize',()=>{if(TW)posicionarTour()});
 
 /* ===== importação em massa ===== */
 let IMP=[];
@@ -1242,6 +1285,7 @@ async function boot(){
   render();
   if(tourPendente())setTimeout(()=>abrirTour(0),420)}
 addEventListener('hashchange',()=>{if(location.hash.startsWith('#/ficha/'))location.reload()});
+if('serviceWorker'in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 boot();
 </script>
 </body>
