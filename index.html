@@ -92,8 +92,9 @@ a{color:inherit;text-decoration:none}
 .chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 
 /* retrato do pet */
-.pic{width:46px;height:46px;border-radius:50%;background:var(--brand-s);display:grid;place-items:center;flex:none;color:var(--brand)}
-.pic img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.pic{width:46px;height:46px;border-radius:50%;background:var(--brand-s);display:grid;place-items:center;flex:none;color:var(--brand);overflow:hidden}
+.pic img{grid-area:1/1;align-self:stretch;justify-self:stretch;width:100%;height:100%;
+ min-width:0;min-height:0;object-fit:cover;object-position:center;display:block;border-radius:50%}
 .pic svg{width:22px;height:22px}
 .pic.lg{width:74px;height:74px}
 .pic.lg svg{width:34px;height:34px}
@@ -181,7 +182,7 @@ a{color:inherit;text-decoration:none}
 .cd:active{background:var(--brand-s)}
 .cd .n{font-size:12.5px;font-variant-numeric:tabular-nums;text-align:center;line-height:19px;
  height:19px;width:19px;margin:0 auto 1px;border-radius:50%;flex:none}
-.cd.off{opacity:.3}
+.cd.fora{opacity:.3}
 .cd.now .n{background:var(--wine);color:#fff;font-weight:700}
 .cd.cheio{background:var(--brand-s)}
 .ev{font-size:9px;line-height:1.35;font-weight:600;border-radius:4px;padding:1.5px 3px;
@@ -193,12 +194,12 @@ a{color:inherit;text-decoration:none}
 .leg i{display:inline-block;width:14px;height:8px;border-radius:3px;background:var(--brand-lt);
  vertical-align:-1px;margin-right:4px}
 .leg i.vz{background:transparent;box-shadow:inset 0 0 0 1px var(--brand)}
-/* crachá de serviço no retrato */
-.pic{position:relative}
-.pic .srv{position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:50%;
+/* crachá de serviço, por fora do recorte do retrato */
+.ret{position:relative;flex:none;line-height:0}
+.ret .srv{position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:50%;
  background:var(--surface);box-shadow:0 0 0 1.5px var(--surface);border:1px solid var(--rule);
  display:grid;place-items:center;color:var(--ink2)}
-.pic .srv svg{width:10px;height:10px;stroke-width:2}
+.ret .srv svg{width:10px;height:10px;stroke-width:2}
 /* diário */
 .tl{position:relative;padding-left:20px;margin-top:4px}
 .tl:before{content:'';position:absolute;left:4px;top:8px;bottom:8px;width:1px;background:var(--rule)}
@@ -494,7 +495,7 @@ const retrato=(p,c)=>{
   if(p?.foto_url)return `<div class="pic ${c||''}"><img src="${esc(p.foto_url)}" alt=""></div>`;
   const [bg,fg]=tomPet(p?.nome);
   return `<div class="pic ${c||''}" style="background:${bg};color:${fg}">${ic('paw')}</div>`};
-const retratoSrv=(p,tipo)=>retrato(p).replace('</div>',`<span class="srv">${ic(SRV[tipo]||'paw')}</span></div>`);
+const retratoSrv=(p,tipo)=>`<div class="ret">${retrato(p)}<span class="srv">${ic(SRV[tipo]||'paw')}</span></div>`;
 const vazio=(i,t,s,b)=>`<div class="empty" style="background:var(--surface);border:1px dashed var(--rule);border-radius:16px;padding:34px 20px">
   ${ic(i)}<span class="nw">${esc(t)}</span><span class="sm">${esc(s||'')}</span>${b?`<div class="mt">${b}</div>`:''}</div>`;
 
@@ -572,7 +573,7 @@ function vAgenda(){
                ...oc.map(o=>{const r=D.reservas.find(x=>x.id===o.reserva_id);return{p:r&&pet(r.pet_id),h:0}})]
               .filter(e=>e.p);
     const mostra=evs.slice(0,3);
-    cells+=`<div class="cd${fora?' off':''}${iso===today()?' now':''}${hosp.length>=max?' cheio':''}" data-dia="${iso}">
+    cells+=`<div class="cd${fora?' fora':''}${iso===today()?' now':''}${hosp.length>=max?' cheio':''}" data-dia="${iso}">
       <span class="n">${dt.getDate()}</span>
       ${mostra.map(e=>{const [bg,fg]=tomPet(e.p.nome);
         return `<span class="ev${e.h?'':' vazada'}" style="background:${bg};color:${fg}">${esc(e.p.nome)}</span>`}).join('')}
