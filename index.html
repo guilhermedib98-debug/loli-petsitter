@@ -1454,7 +1454,17 @@ async function boot(){
   render();
   if(tourPendente())setTimeout(()=>abrirTour(0),420)}
 addEventListener('hashchange',()=>{if(location.hash.startsWith('#/ficha/'))location.reload()});
-if('serviceWorker'in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker'in navigator&&location.protocol==='https:')addEventListener('load',()=>{
+  navigator.serviceWorker.register('sw.js').then(reg=>{
+    reg.update();
+    reg.addEventListener('updatefound',()=>{const n=reg.installing;if(!n)return;
+      n.addEventListener('statechange',()=>{
+        if(n.state==='installed'&&navigator.serviceWorker.controller)n.postMessage('skip')})});
+  }).catch(()=>{});
+  let recarregou=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(recarregou)return;recarregou=true;location.reload()});
+});
 boot();
 </script>
 </body>
