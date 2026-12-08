@@ -257,6 +257,15 @@ a{color:inherit;text-decoration:none}
 .tt-step{display:flex;gap:10px;align-items:flex-start;padding:7px 0;font-size:14px}
 .tt-step b{flex:none;width:19px;height:19px;border-radius:50%;background:var(--wine);color:#fff;
  font-size:11px;display:grid;place-items:center;margin-top:1px}
+/* aviso de conexão */
+.off{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:540px;z-index:70;
+ background:var(--ochre);color:#fff;font-size:12.5px;font-weight:600;text-align:center;padding:7px 12px;
+ animation:rise .25s cubic-bezier(.22,.9,.3,1)}
+/* galeria */
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:4px}
+.gal a{display:block;aspect-ratio:1;border-radius:9px;overflow:hidden;background:var(--brand-s)}
+.gal img{width:100%;height:100%;object-fit:cover;display:block}
+.gal .mais{display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--wine);background:var(--brand-s);border-radius:9px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -323,6 +332,13 @@ const dow=d=>DSEM[new Date(d+'T12:00').getDay()].slice(0,3);
 const uid=()=>Math.random().toString(36).slice(2,10);
 const onlyNum=s=>String(s||'').replace(/\D/g,'');
 const wa=(t,x)=>{const n=onlyNum(t);return 'https://wa.me/'+(n.length<=11?'55'+n:n)+'?text='+encodeURIComponent(x)};
+function conexao(){
+  let b=document.querySelector('.off');
+  if(navigator.onLine){b?.remove();return}
+  if(!b){b=document.createElement('div');b.className='off';
+    b.textContent='Sem internet. O que você marcar agora pode não salvar.';document.body.appendChild(b)}}
+addEventListener('online',()=>{conexao();toast('Internet de volta')});
+addEventListener('offline',conexao);
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2300)}
 function go(v,p){R={v,p};scrollTo(0,0);render()}
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9 ]/g,'').toUpperCase();
@@ -410,8 +426,27 @@ const calcTotal=f=>Math.max(0,(Number(f.qtd)||0)*(Number(f.valor_unit)||0)+(Numb
 async function salvar(t,o,id){const r=id?await SB.from(t).update(o).eq('id',id).select().single():await SB.from(t).insert(o).select().single();
   if(r.error){toast('Erro: '+r.error.message);throw r.error}await loadAll();return r.data}
 async function apagar(t,id){const r=await SB.from(t).delete().eq('id',id);if(r.error)return toast('Erro: '+r.error.message);await loadAll();render()}
-async function upload(file){const n=Date.now()+'_'+uid()+'.'+(file.name.split('.').pop()||'jpg');
-  const {error}=await SB.storage.from('fotos').upload(n,file);if(error){toast('Erro na foto');return null}
+async function comprimir(file,max,q){
+  max=max||1600;q=q||.82;
+  if(!file||!/^image\//.test(file.type)||/gif|svg/.test(file.type))return file;
+  try{
+    const img=await createImageBitmap(file,{imageOrientation:'from-image'});
+    const esc_=Math.min(1,max/Math.max(img.width,img.height));
+    if(esc_===1&&file.size<420000){img.close?.();return file}
+    const c=document.createElement('canvas');
+    c.width=Math.round(img.width*esc_);c.height=Math.round(img.height*esc_);
+    const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);
+    img.close?.();
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));
+    if(!blob||blob.size>=file.size)return file;
+    return new File([blob],(file.name||'foto').replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'});
+  }catch(e){return file}}
+async function upload(file){
+  if(!navigator.onLine){toast('Sem internet, a foto não subiu');return null}
+  const f=await comprimir(file);
+  const n=Date.now()+'_'+uid()+'.'+((f.name||'jpg').split('.').pop()||'jpg');
+  const {error}=await SB.storage.from('fotos').upload(n,f,{contentType:f.type||'image/jpeg'});
+  if(error){toast('Erro na foto: '+error.message);return null}
   return SB.storage.from('fotos').getPublicUrl(n).data.publicUrl}
 
 /* ===== estrutura ===== */
@@ -577,6 +612,11 @@ function vPet(){
     <button class="btn full" data-link="${p.id}">${ic('send')}Mandar no WhatsApp</button>
     <button class="btn o full mt" data-preencher="${p.id}">Preencher eu mesma</button></div>`;
 
+  const fotos=D.diario.filter(d=>d.pet_id===p.id&&d.foto_url);
+  if(fotos.length){c+=`<div class="rule"><span>fotos</span><span class="tag n">${fotos.length}</span></div>
+    <div class="gal">${fotos.slice(0,8).map(f=>`<a href="${esc(f.foto_url)}" target="_blank" rel="noopener">
+      <img src="${esc(f.foto_url)}" alt="" loading="lazy"></a>`).join('')}
+      ${fotos.length>8?`<div class="mais">+${fotos.length-8}</div>`:''}</div>`}
   c+=`<div class="rule"><span>histórico</span></div>`;
   c+=rs.length?`<div class="list">`+rs.map(r=>`<div class="item" data-res="${r.id}"><div class="pic">${ic(SRV[r.tipo])}</div>
     <div class="tx"><div class="t1">${d2dm(r.inicio)}${r.fim&&r.fim!==r.inicio?' a '+d2dm(r.fim):''}</div>
@@ -699,7 +739,14 @@ function vMais(){
   let c=`<div class="list">`+it.map(([v,i,l,s])=>`<div class="item" data-sub="${v}">
     <div class="pic">${ic(i)}</div><div class="tx"><div class="t1">${l}</div><div class="t2">${s}</div></div>
     <span style="color:var(--ink3);width:18px;height:18px">${ic('chev')}</span></div>`).join('')+`</div>`;
-  c+=`<div class="rule"><span>conta</span></div><div class="panel">
+  const fot=D.diario.filter(d=>d.foto_url).length;
+  c+=`<div class="rule"><span>seus dados</span></div><div class="panel">
+    <div class="sm mut" style="margin-bottom:10px">${D.pets.length} pets, ${D.reservas.length} serviços e ${fot} fotos guardados.
+    Vale baixar uma cópia de vez em quando.</div>
+    <div class="row" style="gap:8px"><button class="btn o grow sm" id="bkp">Backup completo</button>
+    <button class="btn o grow sm" id="csv">Planilha de serviços</button></div>
+    <div class="xs mut" style="margin-top:9px">A planilha abre no Excel e serve pra contabilidade. O backup guarda tudo, menos as fotos, que ficam no Supabase.</div></div>
+  <div class="rule"><span>conta</span></div><div class="panel">
     <div class="sm mut">${esc(ME?.email||'')}</div>
     <button class="btn o full mt" id="vertour">Ver o tutorial de novo</button>
     <button class="btn o full mt" id="sair">Sair</button></div>
@@ -747,6 +794,27 @@ function vSolic(){
     :vazio('bell','Nenhum pedido','Banho, tosa e produtos pedidos pelo tutor caem aqui.');
   return page('<span class="mark">vindo do painel</span>','Pedidos',`<button class="btn o ic" data-go="mais">${ic('back')}</button>`,c)}
 
+
+/* ===== backup e exportação ===== */
+function baixar(nome,conteudo,tipo){
+  const b=new Blob([conteudo],{type:tipo+';charset=utf-8'}),u=URL.createObjectURL(b);
+  const a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();
+  setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},300)}
+function backupJSON(){
+  const d=new Date().toISOString().slice(0,10);
+  baixar(`loli-backup-${d}.json`,JSON.stringify({gerado_em:new Date().toISOString(),...D},null,1),'application/json');
+  toast('Backup salvo no seu aparelho')}
+function planilhaCSV(){
+  const esc_=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const cab=['Pet','Tutor','Telefone','Serviço','Início','Fim','Quantidade','Valor unitário','Adicionais','Desconto','Total','Pago','Falta','Situação'];
+  const linhas=D.reservas.filter(r=>r.status!=='cancelada').sort((a,b)=>String(a.inicio).localeCompare(String(b.inicio)))
+    .map(r=>{const p=pet(r.pet_id),t=tutorDoPet(p),pg=pagoDe(r.id);
+      return [p?.nome||'',t?.nome||'',t?.telefone||'',r.tipo,d2br(r.inicio),d2br(r.fim),r.qtd,
+        Number(r.valor_unit||0).toFixed(2).replace('.',','),Number(r.adicionais||0).toFixed(2).replace('.',','),
+        Number(r.desconto||0).toFixed(2).replace('.',','),Number(r.total||0).toFixed(2).replace('.',','),
+        pg.toFixed(2).replace('.',','),(Number(r.total||0)-pg).toFixed(2).replace('.',','),r.status].map(esc_).join(';')});
+  baixar(`loli-servicos-${new Date().toISOString().slice(0,10)}.csv`,'\uFEFF'+[cab.join(';'),...linhas].join('\n'),'text/csv');
+  toast('Planilha gerada')}
 
 /* ===== tutorial guiado (coach marks) ===== */
 const TOUR_KEY='loli_tour_2';
@@ -1074,12 +1142,22 @@ function linkFicha(pid){const p=pet(pid),t=tutorDoPet(p);
   m.querySelector('#cp').onclick=()=>copy(url);m.querySelector('#cpm').onclick=()=>copy(msg)}
 
 /* ===== PAINEL DO TUTOR ===== */
-let PD=null,PTOKEN=null;
-async function portal(token){PTOKEN=token;
-  app.innerHTML='<div class="ph"><div class="spin"></div></div>';
+let PD=null,PTOKEN=null,PPOLL=null;
+async function portal(token,silencioso){PTOKEN=token;
+  if(!silencioso)app.innerHTML='<div class="ph"><div class="spin"></div></div>';
   const {data,error}=await SB.rpc('portal_dados',{p_token:token});
-  if(error||!data)return app.innerHTML=`<div class="ph">${ic('search')}<b class="nw" style="font-size:20px">Link não encontrado</b><span class="sm">Peça um novo link pra Lorayne.</span></div>`;
-  PD=data;drawPortal()}
+  if(error||!data){if(silencioso)return;
+    return app.innerHTML=`<div class="ph">${ic('search')}<b class="nw" style="font-size:20px">Link não encontrado</b><span class="sm">Peça um novo link pra Lorayne.</span></div>`}
+  const antes=PD?JSON.stringify(PD.reservas):null;
+  PD=data;
+  if(silencioso){
+    if(antes===JSON.stringify(PD.reservas))return;
+    if(document.querySelector('.mod'))return;
+    const y=scrollY;drawPortal();scrollTo(0,y);toast('Novidade do seu pet');return}
+  drawPortal();
+  clearInterval(PPOLL);
+  PPOLL=setInterval(()=>{if(!document.hidden&&navigator.onLine)portal(PTOKEN,true)},45000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&PTOKEN)portal(PTOKEN,true)});}
 
 function drawPortal(){
   const {pet:p,tutor:t,config:c,reservas:rs,produtos:pr,dias_total}=PD;
@@ -1222,6 +1300,8 @@ function render(){
     await salvar('config',v,1);toast('Salvo');go('mais')});
   $('#sair')?.addEventListener('click',async()=>{await SB.auth.signOut();location.reload()});
   $('#vertour')?.addEventListener('click',()=>abrirTour(0));
+  $('#bkp')?.addEventListener('click',backupJSON);
+  $('#csv')?.addEventListener('click',planilhaCSV);
   $('#impver')?.addEventListener('click',()=>{const t=$('#imptxt').value;
     if(!t.trim())return toast('Cole a planilha ou mande o arquivo');
     IMP=parseTabela(t);if(!IMP.length)return toast('Não encontrei nenhuma linha com tutor e pet');render()});
@@ -1273,6 +1353,7 @@ app.addEventListener('click',async e=>{
   if(e.target.id==='start')return portalForm(PD.pet,PD.config)});
 
 async function boot(){
+  conexao();
   const loc=(()=>{try{return JSON.parse(localStorage.getItem(LS))}catch(e){return null}})();
   const url=SUPA_URL||loc?.u,key=SUPA_KEY||loc?.k;
   if(!url||!key)return vSetup();
