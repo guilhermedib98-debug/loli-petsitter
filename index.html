@@ -175,7 +175,7 @@ a{color:inherit;text-decoration:none}
 .calh{display:grid;grid-template-columns:repeat(7,1fr);padding:0 0 6px}
 .calh div{text-align:center;font-size:10.5px;color:var(--ink3);font-weight:600;text-transform:lowercase}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--rule2)}
-.cd{min-height:74px;border-bottom:1px solid var(--rule2);border-right:1px solid var(--rule2);
+.cd{min-height:88px;border-bottom:1px solid var(--rule2);border-right:1px solid var(--rule2);
  padding:5px 3px 4px;cursor:pointer;display:flex;flex-direction:column;gap:2px;overflow:hidden;
  transition:background .15s}
 .cd:nth-child(7n){border-right:0}
@@ -228,6 +228,17 @@ a{color:inherit;text-decoration:none}
 .steps i.on{background:var(--brand)}
 .mark{font-style:italic;font-weight:500;color:var(--brand)}
 .quick{display:flex;gap:7px;flex-wrap:wrap}
+.serv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sv{border:1px solid var(--rule);border-radius:12px;padding:11px 12px;cursor:pointer;background:var(--surface);
+ text-align:left;transition:.15s;font-family:inherit}
+.sv .t{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:6px;color:var(--ink)}
+.sv .d,.sv .p{display:block}
+.sv .t svg{width:15px;height:15px;color:var(--brand);flex:none}
+.sv .d{font-size:11px;color:var(--ink2);margin-top:3px;line-height:1.3}
+.sv .p{font-size:11.5px;font-weight:700;color:var(--brand);margin-top:6px}
+.sv.on{border-color:var(--wine);background:var(--brand-s);box-shadow:inset 0 0 0 1px var(--wine)}
+.sv.on .t svg,.sv.on .p{color:var(--wine)}
+.sv:active{transform:scale(.98)}
 .qk{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--rule);border-radius:999px;background:var(--surface);font-size:13px;cursor:pointer}
 .qk svg{width:15px;height:15px;color:var(--brand)}
 /* movimento */
@@ -342,7 +353,21 @@ function ic(n,c){
   if(n==='paw')return `<svg viewBox="0 0 24 24" fill="currentColor" class="${c||''}">${PAW}</svg>`;
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="${c||''}"><path d="${P[n]||''}"/></svg>`;
 }
-const SRV={hospedagem:'home',creche:'sun',passeio:'paw',visita:'car'};
+const SERV={
+  hospedagem:{n:'Hospedagem',d:'Dorme na sua casa',ic:'home',preco:'preco_diaria',un:'diária',uns:'diárias',noite:1,ocupa:1},
+  creche:{n:'Creche',      d:'Fica o dia e volta à noite',ic:'sun',preco:'preco_meia_diaria',un:'dia',uns:'dias',ocupa:1},
+  passeio:{n:'Passeio',    d:'Leva pra rua',ic:'paw',preco:'preco_passeio',un:'passeio',uns:'passeios'},
+  visita:{n:'Visita',      d:'Você vai até a casa do tutor',ic:'car',preco:'preco_visita',un:'visita',uns:'visitas'}};
+const SRV=Object.fromEntries(Object.entries(SERV).map(([k,v])=>[k,v.ic]));
+const nomeServ=t=>SERV[t]?.n||t;
+const unidade=(t,q)=>{const S=SERV[t];return !S?'':(Number(q)===1?S.un:S.uns)};
+// dias que o serviço ocupa no calendário: hospedagem conta noites, o resto conta dias
+const diasDoServico=r=>{const L=[],fim=r.fim||r.inicio;if(!r.inicio)return L;
+  if(SERV[r.tipo]?.noite){for(let d=r.inicio;d<fim;d=addDays(d,1))L.push(d);if(!L.length)L.push(r.inicio)}
+  else for(let d=r.inicio;d<=fim;d=addDays(d,1))L.push(d);
+  return L};
+const qtdPadrao=(tipo,ini,fim)=>{if(!ini)return 1;
+  const f=fim||ini;return SERV[tipo]?.noite?(diffD(ini,f)||1):(diffD(ini,f)+1)};
 const ROT={pendente:'pendente',confirmada:'confirmada',em_andamento:'em curso',concluida:'concluída',cancelada:'cancelada'};
 const rot=s=>ROT[s]||String(s||'').replace('_',' ');
 
@@ -452,7 +477,10 @@ const ocorDe=r=>D.ocor.filter(o=>o.reserva_id===r);
 const diarioDe=r=>D.diario.filter(d=>d.reserva_id===r);
 const ativas=()=>D.reservas.filter(r=>['confirmada','em_andamento','pendente'].includes(r.status));
 const hospedadosEm=d=>D.reservas.filter(r=>r.tipo==='hospedagem'&&r.status!=='cancelada'&&r.inicio<=d&&r.fim>d);
+// hospedagem e creche disputam as vagas da casa; passeio e visita não
+const naCasaEm=d=>D.reservas.filter(r=>r.status!=='cancelada'&&SERV[r.tipo]?.ocupa&&diasDoServico(r).includes(d));
 const hospedadosHoje=()=>hospedadosEm(today());
+const naCasaHoje=()=>naCasaEm(today());
 const calcTotal=f=>Math.max(0,(Number(f.qtd)||0)*(Number(f.valor_unit)||0)+(Number(f.adicionais)||0)-(Number(f.desconto)||0));
 async function salvar(t,o,id){const r=id?await SB.from(t).update(o).eq('id',id).select().single():await SB.from(t).insert(o).select().single();
   if(r.error){toast('Erro: '+r.error.message);throw r.error}await loadAll();return r.data}
@@ -501,7 +529,7 @@ const vazio=(i,t,s,b)=>`<div class="empty" style="background:var(--surface);bord
 
 /* ===== HOJE ===== */
 function vHoje(){
-  const h=today(),hosp=hospedadosHoje(),max=D.cfg.max_pets||4;
+  const h=today(),hosp=naCasaHoje(),max=D.cfg.max_pets||4;
   const chegam=D.reservas.filter(r=>r.inicio===h&&r.tipo==='hospedagem'&&r.status!=='cancelada');
   const saem=D.reservas.filter(r=>r.fim===h&&r.tipo==='hospedagem'&&r.status!=='cancelada');
   const oc=D.ocor.filter(o=>o.data===h);
@@ -541,15 +569,15 @@ function vHoje(){
       ${r.status==='concluida'?'<span class="tag n">foi</span>':`<button class="btn s sm" data-checkout="${r.id}">Foi embora</button>`}</div>`});
     oc.forEach(o=>{const r=D.reservas.find(x=>x.id===o.reserva_id),p=r&&pet(r.pet_id);if(!p)return;
       c+=`<div class="item" data-res="${r.id}">${retratoSrv(p,r.tipo)}
-      <div class="tx"><div class="t1">${esc(p.nome)} · ${r.tipo}</div><div class="t2">${esc(o.hora||'sem horário')}</div></div>
+      <div class="tx"><div class="t1">${esc(p.nome)} · ${esc(nomeServ(r.tipo).toLowerCase())}</div><div class="t2">${esc(o.hora||'sem horário')}</div></div>
       ${o.realizado?'<span class="tag ok dot">feito</span>':`<button class="btn s sm" data-ok="${o.id}">Dar baixa</button>`}</div>`});
     c+=`</div>`}
 
   c+=`<div class="rule"><span>na casa</span></div>`;
   c+=hosp.length?`<div class="list">`+hosp.map(r=>{const p=pet(r.pet_id),d=diffD(r.inicio,h)+1,falta=diffD(h,r.fim);
-    return `<div class="item" data-res="${r.id}">${retrato(p)}
+    return `<div class="item" data-res="${r.id}">${retratoSrv(p,r.tipo)}
       <div class="tx"><div class="t1">${esc(p?.nome||'')}</div>
-      <div class="t2">${d}º dia · ${falta===0?'vai embora hoje':falta===1?'sai amanhã':'sai '+dow(r.fim)+' '+d2dm(r.fim)}</div>
+      <div class="t2">${r.tipo==='creche'?'creche hoje'+(r.retirada_hora?' · sai '+esc(r.retirada_hora):''):`${d}º dia · ${falta===0?'vai embora hoje':falta===1?'sai amanhã':'sai '+dow(r.fim)+' '+d2dm(r.fim)}`}</div>
       ${p?.resumo?`<div class="t3 trunc">${esc(p.resumo)}</div>`:''}</div>
       <button class="btn o ic" data-diario="${r.id}">${ic('cam')}</button></div>`}).join('')+`</div>`
     :vazio('moon','Casa vazia','Nenhum pet hospedado hoje.');
@@ -567,17 +595,15 @@ function vAgenda(){
     const dt=new Date(y,m,1-start+i);
     const iso=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
     const fora=dt.getMonth()!==m;
-    const hosp=hospedadosEm(iso);
-    const oc=D.ocor.filter(o=>o.data===iso);
-    const evs=[...hosp.map(r=>({p:pet(r.pet_id),h:1})),
-               ...oc.map(o=>{const r=D.reservas.find(x=>x.id===o.reserva_id);return{p:r&&pet(r.pet_id),h:0}})]
-              .filter(e=>e.p);
-    const mostra=evs.slice(0,3);
+    const doDia=D.reservas.filter(r=>r.status!=='cancelada'&&diasDoServico(r).includes(iso));
+    const hosp=doDia.filter(r=>SERV[r.tipo]?.ocupa);
+    const evs=doDia.map(r=>({p:pet(r.pet_id),h:SERV[r.tipo]?.ocupa?1:0,t:r.tipo})).filter(e=>e.p);
+    const mostra=evs.slice(0,4);
     cells+=`<div class="cd${fora?' fora':''}${iso===today()?' now':''}${hosp.length>=max?' cheio':''}" data-dia="${iso}">
       <span class="n">${dt.getDate()}</span>
       ${mostra.map(e=>{const [bg,fg]=tomPet(e.p.nome);
-        return `<span class="ev${e.h?'':' vazada'}" style="background:${bg};color:${fg}">${esc(e.p.nome)}</span>`}).join('')}
-      ${evs.length>3?`<span class="ev mais">+${evs.length-3}</span>`:''}</div>`}
+        return `<span class="ev${e.h?'':' vazada'}" title="${esc(nomeServ(e.t))}" style="background:${bg};color:${fg}">${esc(e.p.nome)}</span>`}).join('')}
+      ${evs.length>4?`<span class="ev mais">+${evs.length-4}</span>`:''}</div>`}
   let c=`<div class="panel" style="padding:14px 12px 12px">
     <div class="row b" style="margin-bottom:12px;padding:0 2px">
     <button class="btn o ic" data-mes="-1">${ic('back')}</button>
@@ -592,23 +618,26 @@ function vAgenda(){
   c+=fut.length?`<div class="list">`+fut.map(r=>{const p=pet(r.pet_id);
     return `<div class="item" data-res="${r.id}">${retratoSrv(p,r.tipo)}
     <div class="tx"><div class="t1 trunc">${esc(p?.nome||'')}</div>
-    <div class="t2 trunc">${dow(r.inicio)} ${d2dm(r.inicio)}${r.fim&&r.fim!==r.inicio?' a '+d2dm(r.fim):''} · ${m0(r.total)}</div></div>
+    <div class="t2 trunc">${esc(nomeServ(r.tipo))} · ${dow(r.inicio)} ${d2dm(r.inicio)}${r.fim&&r.fim!==r.inicio?' a '+d2dm(r.fim):''}</div>
+    <div class="t3">${r.qtd} ${unidade(r.tipo,r.qtd)} · ${m0(r.total)}</div></div>
     <span class="tag ${r.status==='confirmada'?'ok':r.status==='pendente'?'w':'n'}">${rot(r.status)}</span></div>`}).join('')+`</div>`
     :vazio('cal','Agenda livre','Nada marcado daqui pra frente.');
   const proximos=D.reservas.filter(r=>r.status!=='cancelada'&&(r.fim||r.inicio)>=today()).length;
   return page(`<span class="mark">${proximos?proximos+(proximos===1?' reserva pela frente':' reservas pela frente'):'nada marcado ainda'}</span>`,'Agenda',`<button class="btn sm" data-nova="hospedagem">${ic('plus')}Reserva</button>`,c)}
 
 function verDia(iso){
-  const hosp=hospedadosEm(iso),oc=D.ocor.filter(o=>o.data===iso),livre=(D.cfg.max_pets||4)-hosp.length;
-  let b=hosp.length?`<div class="list">`+hosp.map(r=>{const p=pet(r.pet_id);
-    return `<div class="item">${retrato(p)}<div class="tx"><div class="t1">${esc(p?.nome)}</div>
-    <div class="t2">${d2dm(r.inicio)} a ${d2dm(r.fim)}</div></div></div>`}).join('')+`</div>`
-    :'<p class="mut sm" style="margin:0">Nenhuma hospedagem nesse dia.</p>';
-  if(oc.length)b+=`<div class="rule"><span>passeios e visitas</span></div><div class="list">`+oc.map(o=>{
-    const r=D.reservas.find(x=>x.id===o.reserva_id),p=r&&pet(r.pet_id);
-    return `<div class="item">${retratoSrv(p,r?.tipo)}<div class="tx">
-    <div class="t1">${esc(p?.nome||'')}</div><div class="t2">${esc(o.hora||'sem horário')}${o.realizado?' · feito':''}</div></div></div>`}).join('')+`</div>`;
-  b+=`<div class="panel quiet mt">${livre>0?`<b>${livre} ${livre===1?'vaga livre':'vagas livres'}</b> nesse dia`:'<b>Lotado</b> nesse dia'}</div>`;
+  const doDia=D.reservas.filter(r=>r.status!=='cancelada'&&diasDoServico(r).includes(iso));
+  const naCasa=doDia.filter(r=>SERV[r.tipo]?.ocupa).length;
+  const livre=(D.cfg.max_pets||4)-naCasa;
+  let b=doDia.length?`<div class="list">`+doDia.map(r=>{const p=pet(r.pet_id);
+    const oc=ocorDe(r.id).find(o=>o.data===iso);
+    return `<div class="item" data-res="${r.id}">${retratoSrv(p,r.tipo)}<div class="tx">
+      <div class="t1">${esc(p?.nome||'')}</div>
+      <div class="t2">${esc(nomeServ(r.tipo))} · ${d2dm(r.inicio)}${r.fim&&r.fim!==r.inicio?' a '+d2dm(r.fim):''}</div>
+      ${oc?.hora?`<div class="t3">${esc(oc.hora)}${oc.realizado?' · feito':''}</div>`:''}</div>
+      ${oc&&oc.realizado?'<span class="tag ok">feito</span>':''}</div>`}).join('')+`</div>`
+    :'<p class="mut sm" style="margin:0 0 4px">Nada marcado nesse dia.</p>';
+  b+=`<div class="panel quiet mt">${livre>0?`<b>${livre} ${livre===1?'vaga livre':'vagas livres'}</b> na casa nesse dia`:'<b>Casa lotada</b> nesse dia'}</div>`;
   modal(DSEM[new Date(iso+'T12:00').getDay()]+', '+d2br(iso),b)}
 
 /* ===== PETS ===== */
@@ -675,7 +704,7 @@ function vPet(){
   c+=`<div class="rule"><span>histórico</span></div>`;
   c+=rs.length?`<div class="list">`+rs.map(r=>`<div class="item" data-res="${r.id}"><div class="pic" style="background:var(--brand-s);color:var(--wine)">${ic(SRV[r.tipo])}</div>
     <div class="tx"><div class="t1">${d2dm(r.inicio)}${r.fim&&r.fim!==r.inicio?' a '+d2dm(r.fim):''}</div>
-    <div class="t2">${r.qtd} ${r.tipo==='hospedagem'?'diárias':'vezes'} · ${m0(r.total)} · ${String(r.inicio).slice(0,4)}</div></div>
+    <div class="t2">${r.qtd} ${unidade(r.tipo,r.qtd)} · ${m0(r.total)} · ${String(r.inicio).slice(0,4)}</div></div>
     <span class="tag ${r.status==='concluida'?'n':r.status==='confirmada'?'ok':'w'}">${rot(r.status)}</span></div>`).join('')+`</div>`
     :'<p class="sm mut">Nenhum serviço ainda.</p>';
   c+=`<div style="text-align:center;margin-top:26px"><button class="btn-t" data-delpet="${p.id}" style="color:var(--ink3)">excluir ${esc(p.nome)} e todo o histórico</button></div>`;
@@ -687,10 +716,10 @@ function vRes(){
   const p=pet(r.pet_id),t=tutorDoPet(p),pago=pagoDe(r.id),saldo=saldoDe(r);
   const oc=ocorDe(r.id),dia=diarioDe(r.id);
   let c=`<div class="row" style="gap:14px;margin-top:2px">${retrato(p,'lg')}
-    <div class="grow"><div class="sm mut">${d2dm(r.inicio)}${r.fim&&r.fim!==r.inicio?' a '+d2dm(r.fim):''} · ${r.qtd} ${r.tipo==='hospedagem'?'diárias':'vezes'}</div>
+    <div class="grow"><div class="sm mut">${esc(nomeServ(r.tipo))} · ${d2dm(r.inicio)}${r.fim&&r.fim!==r.inicio?' a '+d2dm(r.fim):''} · ${r.qtd} ${unidade(r.tipo,r.qtd)}</div>
     ${p?.resumo?`<div class="sm" style="margin-top:2px">${esc(p.resumo)}</div>`:''}</div>
     <button class="btn o ic" data-editres="${r.id}">${ic('pen')}</button></div>`;
-  if(r.tipo==='hospedagem')c+=`<div class="g2 mt"><div class="panel" style="margin:0">
+  if(SERV[r.tipo]?.ocupa)c+=`<div class="g2 mt"><div class="panel" style="margin:0">
     <div class="xs mut">deixar</div><div class="nw" style="font-size:19px">${d2dm(r.inicio)} <span class="sm mut">${esc(r.entrega_hora||'')}</span></div></div>
     <div class="panel" style="margin:0"><div class="xs mut">buscar</div>
     <div class="nw" style="font-size:19px">${d2dm(r.fim)} <span class="sm mut">${esc(r.retirada_hora||'')}</span></div></div></div>`;
@@ -715,7 +744,7 @@ function vRes(){
       <span class="k">${d2br(x.data)} · ${esc(x.metodo)}</span>
       <span class="v">${money(x.valor)} <button class="btn o sm" data-delpag="${x.id}" style="padding:1px 6px;border-radius:6px">×</button></span></div>`).join('')}</div>`;
 
-  if(['passeio','visita','creche'].includes(r.tipo)){
+  if(!SERV[r.tipo]?.noite){
     const feitos=oc.filter(o=>o.realizado).length;
     c+=`<div class="rule"><span>datas</span><button class="btn-t" data-addoc="${r.id}">adicionar</button></div>`;
     c+=oc.length?`<div class="list">`+oc.map(o=>`<div class="item">
@@ -738,15 +767,15 @@ function vRes(){
     :'<p class="sm mut">Nada registrado. Uma foto por dia já encanta o tutor.</p>';
   if(t?.telefone&&dia.length)c+=`<a class="btn o full mt2" target="_blank" href="${wa(t.telefone,resumoEstadia(r,p,dia))}">${ic('send')}Mandar resumo da estadia</a>`;
   c+=`<div style="text-align:center;margin-top:26px"><button class="btn-t" data-delres="${r.id}" style="color:var(--ink3)">excluir esta reserva</button></div>`;
-  return page(`<span class="mark">${r.tipo}</span>`,p?.nome||'Reserva',`<button class="btn o ic" data-go="hoje">${ic('back')}</button>`,c)}
+  return page(`<span class="mark">${esc(nomeServ(r.tipo).toLowerCase())}</span>`,p?.nome||'Reserva',`<button class="btn o ic" data-go="hoje">${ic('back')}</button>`,c)}
 
 function cobranca(r,p,s){
   const pix=pixCode(D.cfg.pix_chave,D.cfg.pix_nome||D.cfg.responsavel,D.cfg.pix_cidade,s);
   return `Oi! Passando o acerto do ${p?.nome||'pet'}.\n\n`+
-    (r.tipo==='hospedagem'?`Hospedagem de ${d2br(r.inicio)} a ${d2br(r.fim)}, ${r.qtd} diárias`:`${r.qtd} ${r.tipo}s`)+
+    (SERV[r.tipo]?.noite?`Hospedagem de ${d2br(r.inicio)} a ${d2br(r.fim)}, ${r.qtd} diárias`:`${nomeServ(r.tipo)}: ${r.qtd} ${unidade(r.tipo,r.qtd)}`)+
     `\nTotal ${money(r.total)}\nJá pago ${money(pagoDe(r.id))}\nFalta ${money(s)}`+(pix?`\n\nPIX copia e cola:\n${pix}`:'')}
 function resumoEstadia(r,p,dia){const n=t=>dia.filter(d=>d.tipo===t).length;
-  return `O ${p?.nome} já está indo pra casa.\n\nFicou ${r.qtd} ${r.tipo==='hospedagem'?'diárias':'vezes'} comigo, de ${d2br(r.inicio)} a ${d2br(r.fim)}.\n\n`+
+  return `O ${p?.nome} já está indo pra casa.\n\nFicou ${r.qtd} ${unidade(r.tipo,r.qtd)} comigo, de ${d2br(r.inicio)} a ${d2br(r.fim)}.\n\n`+
     `${n('refeicao')} refeições\n${n('passeio')} passeios\n${n('brincadeira')} brincadeiras\n${dia.filter(d=>d.foto_url).length} fotos no diário\n\nObrigada pela confiança.`}
 
 /* ===== CONTAS ===== */
@@ -782,7 +811,7 @@ function vFin(){
   const porTipo={};doMes.forEach(r=>porTipo[r.tipo]=(porTipo[r.tipo]||0)+Number(r.total||0));
   if(Object.keys(porTipo).length){c+=`<div class="rule"><span>por serviço</span></div><div class="panel">`;
     c+=Object.entries(porTipo).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="kv">
-      <span class="k">${k}</span><span class="v num">${m0(v)}</span></div>`).join('')+`</div>`}
+      <span class="k">${esc(nomeServ(k))}</span><span class="v num">${m0(v)}</span></div>`).join('')+`</div>`}
   return page(`<span class="mark">${MES[+mm-1]} de ${yy}</span>`,'Contas','',c)}
 
 /* ===== MAIS ===== */
@@ -1100,54 +1129,137 @@ function mTutor(id){const t=id?tutor(id):{};
   m.querySelector('#sv').onclick=async()=>{const v=readForm(m.querySelector('#ft'));if(!v.nome)return toast('Falta o nome');
     v.telefone=onlyNum(v.telefone);await salvar('tutores',v,id);m.remove();render()}}
 
+async function sincOcor(rid,tipo,inicio,fim,valor,hora){
+  const atuais=D.ocor.filter(o=>o.reserva_id===rid);
+  if(SERV[tipo]?.noite){
+    if(atuais.length)await SB.from('ocorrencias').delete().eq('reserva_id',rid);
+    return}
+  const dias=diasDoServico({tipo,inicio,fim});
+  const sobrando=atuais.filter(o=>!dias.includes(String(o.data).slice(0,10)));
+  const faltando=dias.filter(d=>!atuais.some(o=>String(o.data).slice(0,10)===d));
+  if(sobrando.length)await SB.from('ocorrencias').delete().in('id',sobrando.map(o=>o.id));
+  if(faltando.length)await SB.from('ocorrencias').insert(
+    faltando.map(d=>({reserva_id:rid,data:d,hora:hora||null,valor})));
+}
+
 function mReserva(tipo,petId,id){
-  const r=id?D.reservas.find(x=>x.id===id):{tipo,inicio:today(),fim:addDays(today(),1),pet_id:petId,qtd:1,adicionais:0,desconto:0,
-    valor_unit:tipo==='hospedagem'?D.cfg.preco_diaria:tipo==='visita'?D.cfg.preco_visita:tipo==='passeio'?D.cfg.preco_passeio:D.cfg.preco_meia_diaria,
-    orientacoes:D.cfg.orientacoes};
+  const r=id?D.reservas.find(x=>x.id===id)
+    :{tipo,inicio:today(),fim:today(),pet_id:petId,qtd:1,adicionais:0,desconto:0,
+      valor_unit:D.cfg[SERV[tipo]?.preco]||0,orientacoes:D.cfg.orientacoes};
+  const horaAtual=id?(ocorDe(id)[0]?.hora||''):'';
   const body=`<form id="fr">
-    <div class="f"><label>Serviço</label><div class="opts" data-opts="tipo">
-      ${['hospedagem','creche','passeio','visita'].map(t=>`<div class="opt${r.tipo===t?' on':''}" data-opt="${t}">${t}</div>`).join('')}</div>
+    <div class="f"><label>Qual serviço</label>
+      <div class="serv">${Object.entries(SERV).map(([k,S])=>`
+        <button type="button" class="sv${r.tipo===k?' on':''}" data-serv="${k}">
+          <span class="t">${ic(S.ic)}${S.n}</span><span class="d">${S.d}</span>
+          <span class="p">${m0(D.cfg[S.preco]||0)} por ${S.un}</span></button>`).join('')}</div>
       <input type="hidden" name="tipo" value="${r.tipo}"></div>
     <div class="f"><label>Pet</label><select name="pet_id">${D.pets.map(p=>`<option value="${p.id}"${p.id===r.pet_id?' selected':''}>${esc(p.nome)} · ${esc(tutorDoPet(p)?.nome||'')}</option>`).join('')}</select></div>
-    <div class="g2"><div class="f"><label>Início</label><input type="date" name="inicio" value="${r.inicio||today()}"></div>
-    <div class="f"><label>Fim</label><input type="date" name="fim" value="${r.fim||r.inicio}"></div></div>
-    <div class="g2"><div class="f"><label>Entrega às</label><input name="entrega_hora" value="${esc(r.entrega_hora||'')}" placeholder="09:00"></div>
-    <div class="f"><label>Retirada às</label><input name="retirada_hora" value="${esc(r.retirada_hora||'')}" placeholder="18:00"></div></div>
-    <div class="g2"><div class="f"><label>Quantidade</label><input type="number" step="0.5" name="qtd" value="${r.qtd||1}" id="q"></div>
-    <div class="f"><label>Valor unitário</label><input type="number" step="0.01" name="valor_unit" value="${r.valor_unit||0}"></div></div>
+    <div class="g2"><div class="f"><label id="lb-ini">Primeiro dia</label><input type="date" name="inicio" value="${r.inicio||today()}"></div>
+    <div class="f"><label id="lb-fim">Último dia</label><input type="date" name="fim" value="${r.fim||r.inicio||today()}"></div></div>
+    <p class="xs mut" id="dica-datas" style="margin:-8px 0 14px"></p>
+
+    <div id="bloco-casa">
+      <div class="g2"><div class="f"><label>Deixa às</label><input name="entrega_hora" value="${esc(r.entrega_hora||'')}" placeholder="09:00"></div>
+      <div class="f"><label>Busca às</label><input name="retirada_hora" value="${esc(r.retirada_hora||'')}" placeholder="18:00"></div></div></div>
+    <div id="bloco-hora"><div class="f"><label>Horário de cada <span id="lb-un2">visita</span></label>
+      <input name="hora" value="${esc(horaAtual)}" placeholder="08:30"></div></div>
+
+    <div class="f"><label><span id="lb-valor">Valor da diária</span></label>
+      <input type="number" step="0.01" inputmode="decimal" name="valor_unit" id="vu" value="${r.valor_unit||0}">
+      <div class="quick" style="margin-top:8px" id="atalhos"></div></div>
+
+    <div class="f"><label>Quantas <span id="lb-un">diárias</span></label>
+      <input type="number" step="0.5" name="qtd" value="${r.qtd||1}" id="q">
+      <p class="xs mut" style="margin:5px 0 0" id="dica-qtd"></p></div>
+
     <div class="g2"><div class="f"><label>Adicionais</label><input type="number" step="0.01" name="adicionais" value="${r.adicionais||0}"></div>
     <div class="f"><label>Desconto</label><input type="number" step="0.01" name="desconto" value="${r.desconto||0}"></div></div>
     <div class="f"><label class="sw"><input type="checkbox" name="banho_tosa" ${r.banho_tosa?'checked':''}><span>Incluir banho e tosa</span></label></div>
     <div class="f"><label>Orientações pro tutor</label><textarea name="orientacoes">${esc(r.orientacoes||'')}</textarea></div>
     <div class="panel quiet" style="margin:0"><div class="row b"><span class="b6">Total</span><span class="num" id="tot" style="font-size:21px">—</span></div>
     <div class="sm" id="aviso" style="margin-top:6px"></div></div></form>`;
-  const m=modal(id?'Editar reserva':'Nova reserva',body,`<button class="btn o grow" data-x>Cancelar</button><button class="btn grow" id="sv">Salvar</button>`);
-  const fr=m.querySelector('#fr');
-  function recalc(){let v=readForm(fr);
-    if(v.tipo==='hospedagem'&&v.inicio&&v.fim)fr.querySelector('#q').value=diffD(v.inicio,v.fim)||1;
-    v=readForm(fr);m.querySelector('#tot').textContent=money(calcTotal(v));
+
+  const m=modal(id?'Editar serviço':'Novo serviço',body,
+    `<button class="btn o grow" data-x>Cancelar</button><button class="btn grow" id="sv">Salvar</button>`);
+  const fr=m.querySelector('#fr'), $$=x=>m.querySelector(x);
+  let tocouQtd=!!id&&Number(r.qtd)!==qtdPadrao(r.tipo,r.inicio,r.fim);
+  let tocouValor=!!id&&Number(r.valor_unit)!==Number(D.cfg[SERV[r.tipo]?.preco]||0);
+
+  $$('#q').addEventListener('input',()=>tocouQtd=true);
+  $$('#vu').addEventListener('input',()=>tocouValor=true);
+  m.querySelectorAll('[data-serv]').forEach(b=>b.onclick=()=>{
+    m.querySelectorAll('.sv').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    fr.querySelector('[name=tipo]').value=b.dataset.serv;
+    if(!tocouValor)$$('#vu').value=D.cfg[SERV[b.dataset.serv].preco]||0;
+    tocouQtd=false;recalc()});
+
+  function recalc(){
+    const v=readForm(fr),S=SERV[v.tipo]||SERV.hospedagem,casa=!!S.ocupa;
+    $$('#bloco-casa').style.display=casa?'':'none';
+    $$('#bloco-hora').style.display=casa?'none':'';
+    $$('#lb-un2').textContent=S.un;
+    $$('#lb-valor').textContent='Valor por '+S.un;
+    $$('#lb-un').textContent=S.uns;
+    $$('#lb-ini').textContent=S.noite?'Chega dia':'Primeiro dia';
+    $$('#lb-fim').textContent=S.noite?'Vai embora dia':'Último dia';
+    $$('#dica-datas').textContent=S.noite
+      ? 'Conta as noites: chega dia 10 e sai dia 13 são 3 diárias.'
+      : `Repete todo dia do período. Mesmo dia nos dois campos é ${S.un} única.`;
+
+    const auto=qtdPadrao(v.tipo,v.inicio,v.fim);
+    if(!tocouQtd){$$('#q').value=auto}
+    const agora=Number(readForm(fr).qtd)||0;
+    $$('#dica-qtd').textContent=agora!==auto?`O período dá ${auto} ${unidade(v.tipo,auto)}.`:'';
+
+    const padrao=Number(D.cfg[S.preco])||0, taxa=Number(D.cfg.taxa_feriado)||0;
+    $$('#atalhos').innerHTML=[
+      padrao?`<button type="button" class="qk" data-vu="${padrao}">padrão ${m0(padrao)}</button>`:'',
+      padrao&&taxa?`<button type="button" class="qk" data-vu="${padrao+taxa}">feriado ${m0(padrao+taxa)}</button>`:'',
+      padrao?`<button type="button" class="qk" data-vu="${Math.round(padrao*1.5)}">alta temporada ${m0(Math.round(padrao*1.5))}</button>`:''
+    ].join('');
+    $$('#atalhos').querySelectorAll('[data-vu]').forEach(b=>b.onclick=()=>{
+      $$('#vu').value=b.dataset.vu;tocouValor=true;recalc()});
+
+    const vv=readForm(fr);
+    $$('#tot').textContent=money(calcTotal(vv));
+
     let av=[];
-    if(v.tipo==='hospedagem'&&v.inicio&&v.fim){
-      const cheio=[];for(let d=v.inicio;d<v.fim;d=addDays(d,1))
-        if(hospedadosEm(d).filter(x=>x.id!==id).length>=(D.cfg.max_pets||4))cheio.push(d2dm(d));
-      if(cheio.length)av.push('Casa lotada em '+cheio.join(', '));
-      const p=pet(v.pet_id);
-      if(p?.nao_convive){const j=[];for(let d=v.inicio;d<v.fim;d=addDays(d,1))
-        hospedadosEm(d).forEach(x=>{const o=pet(x.pet_id);
-          if(o&&o.id!==p.id&&p.nao_convive.toLowerCase().includes(o.nome.toLowerCase())&&!j.includes(o.nome))j.push(o.nome)});
+    if(casa&&vv.inicio){
+      const dias=diasDoServico({tipo:vv.tipo,inicio:vv.inicio,fim:vv.fim||vv.inicio});
+      const cheio=dias.filter(d=>naCasaEm(d).filter(x=>x.id!==id).length>=(D.cfg.max_pets||4));
+      if(cheio.length)av.push('Casa lotada em '+cheio.slice(0,4).map(d2dm).join(', ')+(cheio.length>4?'…':''));
+      const p=pet(vv.pet_id);
+      if(p?.nao_convive){const j=[];
+        dias.forEach(d=>naCasaEm(d).forEach(x=>{const o=pet(x.pet_id);
+          if(o&&o.id!==p.id&&x.id!==id&&p.nao_convive.toLowerCase().includes(o.nome.toLowerCase())&&!j.includes(o.nome))j.push(o.nome)}));
         if(j.length)av.push('Vai cruzar com '+j.join(', '))}}
-    m.querySelector('#aviso').innerHTML=av.length?`<b style="color:var(--rust)">${esc(av.join(' · '))}</b>`:''}
-  fr.addEventListener('input',recalc);fr.addEventListener('click',()=>setTimeout(recalc,10));recalc();
-  m.querySelector('#sv').onclick=async()=>{const v=readForm(fr);if(!v.pet_id)return toast('Escolha o pet');
-    const o={tipo:v.tipo,pet_id:v.pet_id,inicio:v.inicio,fim:v.fim||v.inicio,entrega_hora:v.entrega_hora,retirada_hora:v.retirada_hora,
-      qtd:Number(v.qtd)||1,valor_unit:Number(v.valor_unit)||0,adicionais:Number(v.adicionais)||0,desconto:Number(v.desconto)||0,
+    $$('#aviso').innerHTML=av.length?`<b style="color:var(--rust)">${esc(av.join(' · '))}</b>`:''}
+
+  fr.addEventListener('input',recalc);
+  fr.addEventListener('change',recalc);
+  recalc();
+
+  $$('#sv').onclick=async()=>{
+    const v=readForm(fr);
+    if(!v.pet_id)return toast('Escolha o pet');
+    if(!v.inicio)return toast('Falta a data');
+    const b=$$('#sv');b.disabled=true;b.textContent='Salvando';
+    const fimReal=v.fim||v.inicio;
+    const o={tipo:v.tipo,pet_id:v.pet_id,inicio:v.inicio,fim:fimReal,
+      entrega_hora:SERV[v.tipo]?.ocupa?v.entrega_hora:null,
+      retirada_hora:SERV[v.tipo]?.ocupa?v.retirada_hora:null,
+      qtd:Number(v.qtd)||1,valor_unit:Number(v.valor_unit)||0,
+      adicionais:Number(v.adicionais)||0,desconto:Number(v.desconto)||0,
       banho_tosa:v.banho_tosa,orientacoes:v.orientacoes,total:calcTotal(v)};
     if(!id)o.status='pendente';
-    const nova=await salvar('reservas',o,id);
-    if(!id&&['passeio','visita','creche'].includes(v.tipo)){const L=[];
-      for(let d=v.inicio;d<=v.fim;d=addDays(d,1))L.push({reserva_id:nova.id,data:d,valor:o.valor_unit});
-      if(L.length){await SB.from('ocorrencias').insert(L);await loadAll()}}
-    m.remove();go('res',nova.id)}}
+    try{
+      const nova=await salvar('reservas',o,id);
+      await sincOcor(nova.id,v.tipo,v.inicio,fimReal,o.valor_unit,v.hora);
+      await loadAll();
+      m.remove();go('res',nova.id);
+    }catch(e){b.disabled=false;b.textContent='Salvar'}}}
 
 function mPagar(rid){const r=D.reservas.find(x=>x.id===rid),s=saldoDe(r);
   const m=modal('Registrar pagamento',`<form id="fp">${field({k:'valor',l:'Valor recebido',t:'number'},s.toFixed(2))}
@@ -1319,7 +1431,7 @@ function drawPortal(){
 
   let b='';
   let est='';
-  if(at&&at.tipo==='hospedagem'){const h=today();
+  if(at&&SERV[at.tipo]?.ocupa){const h=today();
     if(at.inicio<=h&&h<at.fim)est=`${diffD(at.inicio,h)+1}º dia de ${at.qtd}, está na casa da Lorayne agora`;
     else if(h<at.inicio)est=`chega ${dow(at.inicio)}, dia ${d2dm(at.inicio)}`;
     else est='já voltou pra casa';}
@@ -1329,7 +1441,7 @@ function drawPortal(){
     ${p.resumo?`<p class="nw" style="font-size:17px;line-height:1.45;margin:14px 0 0">${esc(p.resumo)}</p>`:''}`;
 
   if(at){const saldo=Number(at.total||0)-Number(at.pago||0);
-    if(at.tipo==='hospedagem')b+=`<div class="g2 mt2">
+    if(SERV[at.tipo]?.ocupa)b+=`<div class="g2 mt2">
       <div class="panel" style="margin:0"><div class="xs mut">deixar</div>
       <div class="nw" style="font-size:20px">${d2dm(at.inicio)}</div><div class="sm mut">${dow(at.inicio)} ${esc(at.entrega_hora||'')}</div></div>
       <div class="panel" style="margin:0"><div class="xs mut">buscar</div>
