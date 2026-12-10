@@ -357,7 +357,7 @@ function ic(n,c){
 const SERV={
   hospedagem:{n:'Hospedagem',d:'Dorme na sua casa',ic:'home',preco:'preco_diaria',un:'diária',uns:'diárias',noite:1,ocupa:1},
   creche:{n:'Creche',      d:'Fica o dia e volta à noite',ic:'sun',preco:'preco_meia_diaria',un:'dia',uns:'dias',ocupa:1},
-  passeio:{n:'Passeio',    d:'Leva pra rua',ic:'paw',preco:'preco_passeio',un:'passeio',uns:'passeios'},
+  passeio:{n:'Passeio avulso',d:'Leva pra rua',ic:'paw',preco:'preco_passeio',un:'passeio',uns:'passeios',oculto:1},
   visita:{n:'Visita',      d:'Você vai até a casa do tutor',ic:'car',preco:'preco_visita',un:'visita',uns:'visitas',conta_pets:1},
   plano:{n:'Plano de passeios',d:'Mensal, com dias fixos na semana',ic:'paw',preco:'plano_basico',un:'mês',uns:'meses',mensal:1}};
 const PLANOS=[
@@ -565,7 +565,7 @@ function vHoje(){
 
   c+=`<div class="acts">
     <button class="pill-a" data-nova="hospedagem">${ic('home')}Hospedar</button>
-    <button class="pill-a" data-nova="passeio">${ic('paw')}Passeio</button>
+    <button class="pill-a" data-nova="creche">${ic('sun')}Creche</button>
     <button class="pill-a" data-nova="visita">${ic('car')}Visita</button></div>`;
 
   if(semFicha.length)c+=`<div class="panel quiet" style="border-color:var(--ochre)">
@@ -874,8 +874,8 @@ function vMais(){
 function vConfig(){const c=D.cfg;
   const f=[{k:'negocio',l:'Nome do negócio'},{k:'responsavel',l:'Seu nome'},{k:'whatsapp',l:'Seu WhatsApp com DDD'},
     {k:'instagram',l:'Instagram'},{k:'max_pets',l:'Máximo de pets em casa ao mesmo tempo',t:'number'},
-    {k:'preco_diaria',l:'Diária de hospedagem',t:'number'},{k:'preco_meia_diaria',l:'Meia diária ou creche',t:'number'},
-    {k:'preco_visita',l:'Visita na casa do cliente',t:'number'},{k:'preco_passeio',l:'Passeio avulso',t:'number'},
+    {k:'preco_diaria',l:'Hospedagem, por diária',t:'number'},{k:'preco_meia_diaria',l:'Creche, por dia',t:'number'},
+    {k:'preco_visita',l:'Visita, por visita',t:'number'},
     {k:'preco_banho_tosa',l:'Banho e tosa',t:'number'},{k:'taxa_feriado',l:'Acréscimo de feriado',t:'number'},
     {k:'plano_basico',l:'Plano Básico, 2x por semana de 30 min',t:'number'},
     {k:'plano_inter',l:'Plano Intermediário, 3x por semana de 30 min',t:'number'},
@@ -1189,7 +1189,7 @@ function mReserva(tipo,petId,id){
   const horaAtual=id?(ocorDe(id)[0]?.hora||''):'';
   const body=`<form id="fr">
     <div class="f"><label>Qual serviço</label>
-      <div class="serv">${Object.entries(SERV).map(([k,S])=>`
+      <div class="serv">${Object.entries(SERV).filter(([k,S])=>!S.oculto||r.tipo===k).map(([k,S])=>`
         <button type="button" class="sv${r.tipo===k?' on':''}${S.mensal?' largo':''}" data-serv="${k}">
           <span class="t">${ic(S.ic)}${S.n}</span><span class="d">${S.d}</span>
           <span class="p">${S.mensal?'a partir de ':''}${m0(D.cfg[S.preco]||0)} por ${S.un}</span></button>`).join('')}</div>
@@ -1643,7 +1643,7 @@ function render(){
   const bq=$('#bq');if(bq)bq.oninput=e=>{const pos=e.target.selectionStart;R.p=e.target.value;render();
     const n=$('#bq');if(n){n.focus();n.setSelectionRange(pos,pos)}};
   $('#savecfg')?.addEventListener('click',async()=>{const v=readForm($('#fcfg'));
-    ['max_pets','preco_diaria','preco_meia_diaria','preco_visita','preco_passeio','preco_banho_tosa','taxa_feriado',
+    ['max_pets','preco_diaria','preco_meia_diaria','preco_visita','preco_banho_tosa','taxa_feriado',
      'plano_basico','plano_inter','plano_premium','plano_premium2'].forEach(k=>v[k]=Number(v[k])||0);
     await salvar('config',v,1);toast('Salvo');go('mais')});
   $('#sair')?.addEventListener('click',async()=>{await SB.auth.signOut();location.reload()});
