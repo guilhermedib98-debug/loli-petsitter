@@ -239,6 +239,7 @@ a{color:inherit;text-decoration:none}
 .sv.on{border-color:var(--wine);background:var(--brand-s);box-shadow:inset 0 0 0 1px var(--wine)}
 .sv.on .t svg,.sv.on .p{color:var(--wine)}
 .sv:active{transform:scale(.98)}
+.sv.largo{grid-column:1/-1}
 .qk{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--rule);border-radius:999px;background:var(--surface);font-size:13px;cursor:pointer}
 .qk svg{width:15px;height:15px;color:var(--brand)}
 /* movimento */
@@ -357,7 +358,13 @@ const SERV={
   hospedagem:{n:'Hospedagem',d:'Dorme na sua casa',ic:'home',preco:'preco_diaria',un:'diária',uns:'diárias',noite:1,ocupa:1},
   creche:{n:'Creche',      d:'Fica o dia e volta à noite',ic:'sun',preco:'preco_meia_diaria',un:'dia',uns:'dias',ocupa:1},
   passeio:{n:'Passeio',    d:'Leva pra rua',ic:'paw',preco:'preco_passeio',un:'passeio',uns:'passeios'},
-  visita:{n:'Visita',      d:'Você vai até a casa do tutor',ic:'car',preco:'preco_visita',un:'visita',uns:'visitas'}};
+  visita:{n:'Visita',      d:'Você vai até a casa do tutor',ic:'car',preco:'preco_visita',un:'visita',uns:'visitas',conta_pets:1},
+  plano:{n:'Plano de passeios',d:'Mensal, com dias fixos na semana',ic:'paw',preco:'plano_basico',un:'mês',uns:'meses',mensal:1}};
+const PLANOS=[
+  {k:'basico',   n:'Básico',       d:'2x por semana · 30 min',cfg:'plano_basico'},
+  {k:'inter',    n:'Intermediário',d:'3x por semana · 30 min',cfg:'plano_inter'},
+  {k:'premium',  n:'Premium',      d:'2x por semana · 1 hora',cfg:'plano_premium'},
+  {k:'premium2', n:'Premium +',    d:'3x por semana · 1 hora',cfg:'plano_premium2'}];
 const SRV=Object.fromEntries(Object.entries(SERV).map(([k,v])=>[k,v.ic]));
 const nomeServ=t=>SERV[t]?.n||t;
 const unidade=(t,q)=>{const S=SERV[t];return !S?'':(Number(q)===1?S.un:S.uns)};
@@ -367,7 +374,10 @@ const diasDoServico=r=>{const L=[],fim=r.fim||r.inicio;if(!r.inicio)return L;
   else for(let d=r.inicio;d<=fim;d=addDays(d,1))L.push(d);
   return L};
 const qtdPadrao=(tipo,ini,fim)=>{if(!ini)return 1;
-  const f=fim||ini;return SERV[tipo]?.noite?(diffD(ini,f)||1):(diffD(ini,f)+1)};
+  const f=fim||ini;
+  if(SERV[tipo]?.mensal){const a=new Date(ini+'T12:00'),b=new Date(f+'T12:00');
+    return Math.max(1,(b.getFullYear()-a.getFullYear())*12+(b.getMonth()-a.getMonth())+1)}
+  return SERV[tipo]?.noite?(diffD(ini,f)||1):(diffD(ini,f)+1)};
 const ROT={pendente:'pendente',confirmada:'confirmada',em_andamento:'em curso',concluida:'concluída',cancelada:'cancelada'};
 const rot=s=>ROT[s]||String(s||'').replace('_',' ');
 
@@ -633,7 +643,7 @@ function verDia(iso){
     const oc=ocorDe(r.id).find(o=>o.data===iso);
     return `<div class="item" data-res="${r.id}">${retratoSrv(p,r.tipo)}<div class="tx">
       <div class="t1">${esc(p?.nome||'')}</div>
-      <div class="t2">${esc(nomeServ(r.tipo))} · ${d2dm(r.inicio)}${r.fim&&r.fim!==r.inicio?' a '+d2dm(r.fim):''}</div>
+      <div class="t2">${esc(nomeServ(r.tipo))}${r.pets_na_casa?' · '+r.pets_na_casa+' animais':''} · ${d2dm(r.inicio)}${r.fim&&r.fim!==r.inicio?' a '+d2dm(r.fim):''}</div>
       ${oc?.hora?`<div class="t3">${esc(oc.hora)}${oc.realizado?' · feito':''}</div>`:''}</div>
       ${oc&&oc.realizado?'<span class="tag ok">feito</span>':''}</div>`}).join('')+`</div>`
     :'<p class="mut sm" style="margin:0 0 4px">Nada marcado nesse dia.</p>';
@@ -727,6 +737,13 @@ function vRes(){
     `<div class="chip${r.status===s?' on':''}" data-status="${s}">${rot(s)}</div>`).join('')}</div>`;
   if(r.orientacoes)c+=`<div class="panel quiet"><div class="sm">${esc(r.orientacoes)}</div></div>`;
 
+  const esperado=qtdPadrao(r.tipo,r.inicio,r.fim);
+  if(Number(r.qtd)!==esperado&&!SERV[r.tipo]?.mensal)c+=`<div class="panel quiet" style="border-color:var(--ochre)">
+    <div class="sm b6">Esse período dá ${esperado} ${unidade(r.tipo,esperado)}, mas o serviço está cobrando ${r.qtd}.</div>
+    <div class="xs mut" style="margin:4px 0 10px">Se foi de propósito, pode ignorar.</div>
+    <button class="btn s sm" data-corrigir="${r.id}|${esperado}">Corrigir para ${esperado} ${unidade(r.tipo,esperado)}</button></div>`;
+  if(r.pets_na_casa)c+=`<div class="panel quiet"><div class="sm"><b>${r.pets_na_casa} animais</b> nessa casa</div></div>`;
+  if(r.plano)c+=`<div class="panel quiet"><div class="sm"><b>${esc(PLANOS.find(x=>x.k===r.plano)?.n||r.plano)}</b> · ${esc(PLANOS.find(x=>x.k===r.plano)?.d||'')}</div></div>`;
   c+=`<div class="rule"><span>acerto</span></div><div class="panel">
     <div class="kv"><span class="k">${r.qtd} × ${money(r.valor_unit)}</span><span class="v">${money(r.qtd*r.valor_unit)}</span></div>
     ${Number(r.adicionais)?`<div class="kv"><span class="k">adicionais</span><span class="v">${money(r.adicionais)}</span></div>`:''}
@@ -849,6 +866,10 @@ function vConfig(){const c=D.cfg;
     {k:'preco_diaria',l:'Diária de hospedagem',t:'number'},{k:'preco_meia_diaria',l:'Meia diária ou creche',t:'number'},
     {k:'preco_visita',l:'Visita na casa do cliente',t:'number'},{k:'preco_passeio',l:'Passeio avulso',t:'number'},
     {k:'preco_banho_tosa',l:'Banho e tosa',t:'number'},{k:'taxa_feriado',l:'Acréscimo de feriado',t:'number'},
+    {k:'plano_basico',l:'Plano Básico, 2x por semana de 30 min',t:'number'},
+    {k:'plano_inter',l:'Plano Intermediário, 3x por semana de 30 min',t:'number'},
+    {k:'plano_premium',l:'Plano Premium, 2x por semana de 1 hora',t:'number'},
+    {k:'plano_premium2',l:'Plano Premium +, 3x por semana de 1 hora',t:'number'},
     {k:'pix_chave',l:'Chave PIX'},{k:'pix_nome',l:'Nome no PIX'},{k:'pix_cidade',l:'Cidade do PIX'},
     {k:'orientacoes',l:'Orientações padrão pro tutor',ta:1},{k:'termo',l:'Termo de responsabilidade',ta:1}];
   return page('<span class="mark">negócio</span>','Preços e dados',`<button class="btn o ic" data-go="mais">${ic('back')}</button>`,
@@ -1104,22 +1125,28 @@ function mPet(id){
     <p class="xs mut" style="margin:2px 0 12px">Escreva do seu jeito. Nada daqui aparece no painel do tutor, nem na ficha que ele preenche.</p>
     ${privados.map(x=>field(x,p[x.k])).join('')}
     ${id?'':`<div class="rule"><span>e depois</span></div>${resumoFicha()}`}</form>`;
-  const m=modal(id?'Editar pet':'Novo pet',body,`<button class="btn o grow" data-x>Cancelar</button><button class="btn grow" id="sv">Salvar</button>`);
+  const m=modal(id?'Editar pet':'Novo pet',body, id
+    ? `<button class="btn o grow" data-x>Cancelar</button><button class="btn grow" id="sv">Salvar</button>`
+    : `<button class="btn o grow" id="sv">Só salvar</button><button class="btn grow" id="svag">Salvar e agendar</button>`);
   const sel=m.querySelector('#tsel'),nt=m.querySelector('#novot');
   if(sel)sel.onchange=()=>nt.style.display=sel.value?'none':'block';
-  m.querySelector('#sv').onclick=async()=>{
-    const v=readForm(m.querySelector('#fpet')),b=m.querySelector('#sv');
+  async function gravar(b,agendar){
+    const v=readForm(m.querySelector('#fpet'));
     if(!v.nome)return toast('Dá um nome pro bichinho');
-    b.disabled=true;b.textContent='Salvando';
+    const rotulo=b.textContent;b.disabled=true;b.textContent='Salvando';
     try{let tid=v.tutor_id||p.tutor_id;
-      if(!id&&!tid){if(!v.t_nome){b.disabled=false;b.textContent='Salvar';return toast('Falta o nome do tutor')}
+      if(!id&&!tid){if(!v.t_nome){b.disabled=false;b.textContent=rotulo;return toast('Falta o nome do tutor')}
         tid=(await salvar('tutores',{nome:v.t_nome,telefone:onlyNum(v.t_tel)})).id}
       const o={nome:v.nome,especie:v.especie||'Cão',raca:v.raca,porte:v.porte,sexo:v.sexo,resumo:v.resumo,nao_convive:v.nao_convive,tutor_id:tid};
       const file=m.querySelector('#fotopet').files[0];
       if(file){const u=await upload(file);if(u)o.foto_url=u}
       const novo=await salvar('pets',o,id);m.remove();
-      if(!id){go('pet',novo.id);setTimeout(()=>linkFicha(novo.id),260)}else render();
-    }catch(e){b.disabled=false;b.textContent='Salvar'}}}
+      if(id)return render();
+      go('pet',novo.id);
+      setTimeout(()=>agendar?mReserva(novo.especie==='Gato'?'visita':'hospedagem',novo.id):linkFicha(novo.id),260);
+    }catch(e){b.disabled=false;b.textContent=rotulo}}
+  m.querySelector('#sv').onclick=e=>gravar(e.currentTarget,false);
+  m.querySelector('#svag')?.addEventListener('click',e=>gravar(e.currentTarget,true));}
 
 function mTutor(id){const t=id?tutor(id):{};
   const f=[{k:'nome',l:'Nome'},{k:'telefone',l:'WhatsApp com DDD'},{k:'email',l:'E-mail'},
@@ -1131,7 +1158,7 @@ function mTutor(id){const t=id?tutor(id):{};
 
 async function sincOcor(rid,tipo,inicio,fim,valor,hora){
   const atuais=D.ocor.filter(o=>o.reserva_id===rid);
-  if(SERV[tipo]?.noite){
+  if(SERV[tipo]?.noite||SERV[tipo]?.mensal){
     if(atuais.length)await SB.from('ocorrencias').delete().eq('reserva_id',rid);
     return}
   const dias=diasDoServico({tipo,inicio,fim});
@@ -1150,9 +1177,9 @@ function mReserva(tipo,petId,id){
   const body=`<form id="fr">
     <div class="f"><label>Qual serviço</label>
       <div class="serv">${Object.entries(SERV).map(([k,S])=>`
-        <button type="button" class="sv${r.tipo===k?' on':''}" data-serv="${k}">
+        <button type="button" class="sv${r.tipo===k?' on':''}${S.mensal?' largo':''}" data-serv="${k}">
           <span class="t">${ic(S.ic)}${S.n}</span><span class="d">${S.d}</span>
-          <span class="p">${m0(D.cfg[S.preco]||0)} por ${S.un}</span></button>`).join('')}</div>
+          <span class="p">${S.mensal?'a partir de ':''}${m0(D.cfg[S.preco]||0)} por ${S.un}</span></button>`).join('')}</div>
       <input type="hidden" name="tipo" value="${r.tipo}"></div>
     <div class="f"><label>Pet</label><select name="pet_id">${D.pets.map(p=>`<option value="${p.id}"${p.id===r.pet_id?' selected':''}>${esc(p.nome)} · ${esc(tutorDoPet(p)?.nome||'')}</option>`).join('')}</select></div>
     <div class="g2"><div class="f"><label id="lb-ini">Primeiro dia</label><input type="date" name="inicio" value="${r.inicio||today()}"></div>
@@ -1164,10 +1191,21 @@ function mReserva(tipo,petId,id){
       <div class="f"><label>Busca às</label><input name="retirada_hora" value="${esc(r.retirada_hora||'')}" placeholder="18:00"></div></div></div>
     <div id="bloco-hora"><div class="f"><label>Horário de cada <span id="lb-un2">visita</span></label>
       <input name="hora" value="${esc(horaAtual)}" placeholder="08:30"></div></div>
+    <div id="bloco-pets"><div class="f"><label>Quantos animais tem nessa casa</label>
+      <input type="number" min="1" step="1" inputmode="numeric" name="pets_na_casa" value="${r.pets_na_casa||''}" placeholder="4">
+      <p class="xs mut" style="margin:5px 0 0">Aparece no serviço pra você lembrar quantos vai encontrar lá.</p></div></div>
+    <div id="bloco-plano"><div class="f"><label>Qual plano</label>
+      <div class="opts" data-opts="plano">${PLANOS.map(P=>`<div class="opt${r.plano===P.k?' on':''}" data-opt="${P.k}">${P.n}</div>`).join('')}</div>
+      <input type="hidden" name="plano" value="${esc(r.plano||'')}">
+      <p class="xs mut" style="margin:6px 0 0" id="dica-plano"></p></div></div>
 
-    <div class="f"><label><span id="lb-valor">Valor da diária</span></label>
-      <input type="number" step="0.01" inputmode="decimal" name="valor_unit" id="vu" value="${r.valor_unit||0}">
-      <div class="quick" style="margin-top:8px" id="atalhos"></div></div>
+    <div class="panel" style="border-color:var(--brand);margin-bottom:15px">
+      <label style="display:block;font-size:12.5px;color:var(--ink2);margin-bottom:5px">
+        <span id="lb-valor">Valor da diária</span> <b style="color:var(--wine)">nesse serviço</b></label>
+      <input type="number" step="0.01" inputmode="decimal" name="valor_unit" id="vu" value="${r.valor_unit||0}"
+        style="width:100%;padding:12px 13px;border:1px solid var(--rule);border-radius:10px;background:var(--surface);font-size:17px;font-weight:600">
+      <div class="quick" style="margin-top:9px" id="atalhos"></div>
+      <p class="xs mut" style="margin:9px 0 0">Mude aqui pra cobrar mais em feriado ou fim de ano. A tabela do negócio continua a mesma.</p></div>
 
     <div class="f"><label>Quantas <span id="lb-un">diárias</span></label>
       <input type="number" step="0.5" name="qtd" value="${r.qtd||1}" id="q">
@@ -1185,6 +1223,7 @@ function mReserva(tipo,petId,id){
   const fr=m.querySelector('#fr'), $$=x=>m.querySelector(x);
   let tocouQtd=!!id&&Number(r.qtd)!==qtdPadrao(r.tipo,r.inicio,r.fim);
   let tocouValor=!!id&&Number(r.valor_unit)!==Number(D.cfg[SERV[r.tipo]?.preco]||0);
+  let datasVistas=(r.inicio||'')+'|'+(r.fim||r.inicio||'');
 
   $$('#q').addEventListener('input',()=>tocouQtd=true);
   $$('#vu').addEventListener('input',()=>tocouValor=true);
@@ -1197,15 +1236,26 @@ function mReserva(tipo,petId,id){
 
   function recalc(){
     const v=readForm(fr),S=SERV[v.tipo]||SERV.hospedagem,casa=!!S.ocupa;
+    // mexeu na data, a quantidade volta a acompanhar o período
+    const dAgora=(v.inicio||'')+'|'+(v.fim||v.inicio||'');
+    if(dAgora!==datasVistas){datasVistas=dAgora;tocouQtd=false}
     $$('#bloco-casa').style.display=casa?'':'none';
-    $$('#bloco-hora').style.display=casa?'none':'';
+    $$('#bloco-hora').style.display=(casa||S.mensal)?'none':'';
+    $$('#bloco-pets').style.display=S.conta_pets?'':'none';
+    $$('#bloco-plano').style.display=S.mensal?'':'none';
+    if(S.mensal){
+      const P=PLANOS.find(x=>x.k===v.plano);
+      $$('#dica-plano').textContent=P?`${P.n}: ${P.d}. ${m0(D.cfg[P.cfg]||0)} por mês.`:'Escolha o plano pra puxar o valor.';
+      if(P&&!tocouValor)$$('#vu').value=Number(D.cfg[P.cfg])||0;
+    }
     $$('#lb-un2').textContent=S.un;
     $$('#lb-valor').textContent='Valor por '+S.un;
     $$('#lb-un').textContent=S.uns;
     $$('#lb-ini').textContent=S.noite?'Chega dia':'Primeiro dia';
     $$('#lb-fim').textContent=S.noite?'Vai embora dia':'Último dia';
-    $$('#dica-datas').textContent=S.noite
-      ? 'Conta as noites: chega dia 10 e sai dia 13 são 3 diárias.'
+    $$('#dica-datas').textContent=S.mensal
+      ? 'Primeiro e último mês do plano. Mesmo mês nos dois campos é um mês só.'
+      : S.noite ? 'Conta as noites: chega dia 10 e sai dia 13 são 3 diárias.'
       : `Repete todo dia do período. Mesmo dia nos dois campos é ${S.un} única.`;
 
     const auto=qtdPadrao(v.tipo,v.inicio,v.fim);
@@ -1214,6 +1264,11 @@ function mReserva(tipo,petId,id){
     $$('#dica-qtd').textContent=agora!==auto?`O período dá ${auto} ${unidade(v.tipo,auto)}.`:'';
 
     const padrao=Number(D.cfg[S.preco])||0, taxa=Number(D.cfg.taxa_feriado)||0;
+    if(S.mensal){
+      $$('#atalhos').innerHTML=PLANOS.map(P=>`<button type="button" class="qk" data-vu="${Number(D.cfg[P.cfg])||0}">${P.n} ${m0(D.cfg[P.cfg]||0)}</button>`).join('');
+      $$('#atalhos').querySelectorAll('[data-vu]').forEach(b=>b.onclick=()=>{$$('#vu').value=b.dataset.vu;tocouValor=true;recalc()});
+      $$('#tot').textContent=money(calcTotal(readForm(fr)));
+      $$('#aviso').innerHTML='';return}
     $$('#atalhos').innerHTML=[
       padrao?`<button type="button" class="qk" data-vu="${padrao}">padrão ${m0(padrao)}</button>`:'',
       padrao&&taxa?`<button type="button" class="qk" data-vu="${padrao+taxa}">feriado ${m0(padrao+taxa)}</button>`:'',
@@ -1239,6 +1294,7 @@ function mReserva(tipo,petId,id){
 
   fr.addEventListener('input',recalc);
   fr.addEventListener('change',recalc);
+  fr.addEventListener('click',()=>setTimeout(recalc,0));
   recalc();
 
   $$('#sv').onclick=async()=>{
@@ -1251,6 +1307,8 @@ function mReserva(tipo,petId,id){
       entrega_hora:SERV[v.tipo]?.ocupa?v.entrega_hora:null,
       retirada_hora:SERV[v.tipo]?.ocupa?v.retirada_hora:null,
       qtd:Number(v.qtd)||1,valor_unit:Number(v.valor_unit)||0,
+      pets_na_casa:SERV[v.tipo]?.conta_pets?(Number(v.pets_na_casa)||null):null,
+      plano:SERV[v.tipo]?.mensal?(v.plano||null):null,
       adicionais:Number(v.adicionais)||0,desconto:Number(v.desconto)||0,
       banho_tosa:v.banho_tosa,orientacoes:v.orientacoes,total:calcTotal(v)};
     if(!id)o.status='pendente';
@@ -1553,7 +1611,8 @@ function render(){
   const bq=$('#bq');if(bq)bq.oninput=e=>{const pos=e.target.selectionStart;R.p=e.target.value;render();
     const n=$('#bq');if(n){n.focus();n.setSelectionRange(pos,pos)}};
   $('#savecfg')?.addEventListener('click',async()=>{const v=readForm($('#fcfg'));
-    ['max_pets','preco_diaria','preco_meia_diaria','preco_visita','preco_passeio','preco_banho_tosa','taxa_feriado'].forEach(k=>v[k]=Number(v[k])||0);
+    ['max_pets','preco_diaria','preco_meia_diaria','preco_visita','preco_passeio','preco_banho_tosa','taxa_feriado',
+     'plano_basico','plano_inter','plano_premium','plano_premium2'].forEach(k=>v[k]=Number(v[k])||0);
     await salvar('config',v,1);toast('Salvo');go('mais')});
   $('#sair')?.addEventListener('click',async()=>{await SB.auth.signOut();location.reload()});
   $('#vertour')?.addEventListener('click',()=>abrirTour(0));
@@ -1598,6 +1657,10 @@ app.addEventListener('click',async e=>{
   const st=q('[data-status]');if(st){await salvar('reservas',{status:st.dataset.status},R.p);return render()}
   const px=q('[data-pix]');if(px){const r=D.reservas.find(x=>x.id===px.dataset.pix);
     return copy(pixCode(D.cfg.pix_chave,D.cfg.pix_nome||D.cfg.responsavel,D.cfg.pix_cidade,saldoDe(r)))}
+  const cg=q('[data-corrigir]');if(cg){const [rid,n]=cg.dataset.corrigir.split('|');
+    const rr=D.reservas.find(x=>x.id===rid);
+    await salvar('reservas',{qtd:Number(n),total:calcTotal({...rr,qtd:Number(n)})},rid);
+    toast('Corrigido');return render()}
   const so=q('[data-solok]');if(so){await salvar('solicitacoes',{status:'feita'},so.dataset.solok);return render()}
   const dp=q('[data-delpag]');if(dp)return apagar('pagamentos',dp.dataset.delpag);
   const dd=q('[data-deldia]');if(dd)return apagar('diario',dd.dataset.deldia);
