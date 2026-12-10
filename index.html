@@ -189,6 +189,7 @@ a{color:inherit;text-decoration:none}
  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
 .ev.vazada{background:transparent!important;box-shadow:inset 0 0 0 1px currentColor;opacity:.85}
 .ev.mais{color:var(--ink3);background:transparent;padding-left:4px;font-weight:600}
+.ev.sai{opacity:.5}
 .leg{display:flex;gap:11px;justify-content:center;flex-wrap:wrap;margin-top:12px;padding-top:11px;
  border-top:1px solid var(--rule2);font-size:10.5px;color:var(--ink2)}
 .leg i{display:inline-block;width:14px;height:8px;border-radius:3px;background:var(--brand-lt);
@@ -381,6 +382,10 @@ function datasNaSemana(ini,fim,dias){const L=[];if(!ini||!dias?.length)return L;
   for(let d=ini;d<=f&&guarda<800;d=addDays(d,1)){guarda++;
     if(dias.includes(new Date(d+'T12:00').getDay()))L.push(d)}
   return L}
+// na hospedagem o pet ainda está lá no dia da retirada, até a hora de buscar
+const diaDeSaida=r=>(SERV[r.tipo]?.noite&&r.fim&&r.fim!==r.inicio)?String(r.fim).slice(0,10):null;
+const diasVisiveis=r=>{const L=diasDoServico(r).slice(),s=diaDeSaida(r);
+  if(s&&!L.includes(s))L.push(s);return L};
 const qtdPadrao=(tipo,ini,fim)=>{if(!ini)return 1;
   const f=fim||ini;
   if(SERV[tipo]?.mensal){const a=new Date(ini+'T12:00'),b=new Date(f+'T12:00');
@@ -614,14 +619,15 @@ function vAgenda(){
     const dt=new Date(y,m,1-start+i);
     const iso=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
     const fora=dt.getMonth()!==m;
-    const doDia=D.reservas.filter(r=>r.status!=='cancelada'&&diasDoServico(r).includes(iso));
-    const hosp=doDia.filter(r=>SERV[r.tipo]?.ocupa);
-    const evs=doDia.map(r=>({p:pet(r.pet_id),h:SERV[r.tipo]?.ocupa?1:0,t:r.tipo})).filter(e=>e.p);
+    const doDia=D.reservas.filter(r=>r.status!=='cancelada'&&diasVisiveis(r).includes(iso));
+    const hosp=doDia.filter(r=>SERV[r.tipo]?.ocupa&&diasDoServico(r).includes(iso));
+    const evs=doDia.map(r=>({p:pet(r.pet_id),h:SERV[r.tipo]?.ocupa?1:0,t:r.tipo,
+      sai:diaDeSaida(r)===iso})).filter(e=>e.p);
     const mostra=evs.slice(0,4);
     cells+=`<div class="cd${fora?' fora':''}${iso===today()?' now':''}${hosp.length>=max?' cheio':''}" data-dia="${iso}">
       <span class="n">${dt.getDate()}</span>
       ${mostra.map(e=>{const [bg,fg]=tomPet(e.p.nome);
-        return `<span class="ev${e.h?'':' vazada'}" title="${esc(nomeServ(e.t))}" style="background:${bg};color:${fg}">${esc(e.p.nome)}</span>`}).join('')}
+        return `<span class="ev${e.h?'':' vazada'}${e.sai?' sai':''}" title="${esc(nomeServ(e.t))}${e.sai?', vai embora':''}" style="background:${bg};color:${fg}">${esc(e.p.nome)}${e.sai?' ↑':''}</span>`}).join('')}
       ${evs.length>4?`<span class="ev mais">+${evs.length-4}</span>`:''}</div>`}
   let c=`<div class="panel" style="padding:14px 12px 12px">
     <div class="row b" style="margin-bottom:12px;padding:0 2px">
@@ -630,8 +636,8 @@ function vAgenda(){
     <button class="btn o ic" data-mes="1">${ic('chev')}</button></div>
     <div class="calh">${['dom','seg','ter','qua','qui','sex','sáb'].map(d=>`<div>${d}</div>`).join('')}</div>
     <div class="cal">${cells}</div>
-    <div class="leg"><span><i></i>hospedado</span><span><i class="vz"></i>passeio ou visita</span>
-    <span>dia rosa, casa lotada</span></div></div>`;
+    <div class="leg"><span><i></i>hospedado</span><span><i class="vz"></i>visita ou passeio</span>
+    <span>↑ dia da retirada</span><span>dia rosa, casa lotada</span></div></div>`;
   const fut=D.reservas.filter(r=>r.status!=='cancelada'&&(r.fim||r.inicio)>=today()).sort((a,b)=>a.inicio.localeCompare(b.inicio));
   c+=`<div class="rule"><span>o que vem</span></div>`;
   c+=fut.length?`<div class="list">`+fut.map(r=>{const p=pet(r.pet_id);
@@ -645,16 +651,19 @@ function vAgenda(){
   return page(`<span class="mark">${proximos?proximos+(proximos===1?' reserva pela frente':' reservas pela frente'):'nada marcado ainda'}</span>`,'Agenda',`<button class="btn sm" data-nova="hospedagem">${ic('plus')}Reserva</button>`,c)}
 
 function verDia(iso){
-  const doDia=D.reservas.filter(r=>r.status!=='cancelada'&&diasDoServico(r).includes(iso));
-  const naCasa=doDia.filter(r=>SERV[r.tipo]?.ocupa).length;
+  const doDia=D.reservas.filter(r=>r.status!=='cancelada'&&diasVisiveis(r).includes(iso));
+  const naCasa=doDia.filter(r=>SERV[r.tipo]?.ocupa&&diasDoServico(r).includes(iso)).length;
   const livre=(D.cfg.max_pets||4)-naCasa;
   let b=doDia.length?`<div class="list">`+doDia.map(r=>{const p=pet(r.pet_id);
     const oc=ocorDe(r.id).find(o=>o.data===iso);
+    const sai=diaDeSaida(r)===iso, chega=String(r.inicio).slice(0,10)===iso;
     return `<div class="item" data-res="${r.id}">${retratoSrv(p,r.tipo)}<div class="tx">
       <div class="t1">${esc(p?.nome||'')}</div>
       <div class="t2">${esc(nomeServ(r.tipo))}${r.pets_na_casa?' · '+r.pets_na_casa+' animais':''} · ${d2dm(r.inicio)}${r.fim&&r.fim!==r.inicio?' a '+d2dm(r.fim):''}</div>
       ${oc?.hora?`<div class="t3">${esc(oc.hora)}${oc.realizado?' · feito':''}</div>`:''}</div>
-      ${oc&&oc.realizado?'<span class="tag ok">feito</span>':''}</div>`}).join('')+`</div>`
+      ${sai?`<span class="tag w">vai embora${r.retirada_hora?' '+esc(r.retirada_hora):''}</span>`
+        :chega&&SERV[r.tipo]?.noite?`<span class="tag">chega${r.entrega_hora?' '+esc(r.entrega_hora):''}</span>`
+        :oc&&oc.realizado?'<span class="tag ok">feito</span>':''}</div>`}).join('')+`</div>`
     :'<p class="mut sm" style="margin:0 0 4px">Nada marcado nesse dia.</p>';
   b+=`<div class="panel quiet mt">${livre>0?`<b>${livre} ${livre===1?'vaga livre':'vagas livres'}</b> na casa nesse dia`:'<b>Casa lotada</b> nesse dia'}</div>`;
   modal(DSEM[new Date(iso+'T12:00').getDay()]+', '+d2br(iso),b)}
@@ -1285,7 +1294,7 @@ function mReserva(tipo,petId,id){
     $$('#lb-fim').textContent=S.mensal?'Vai até':S.noite?'Vai embora dia':'Último dia';
     $$('#dica-datas').textContent=S.mensal
       ? 'Período do plano. A cobrança é por mês e os passeios caem nos dias marcados abaixo.'
-      : S.noite ? 'Conta as noites: chega dia 10 e sai dia 13 são 3 diárias.'
+      : S.noite ? `Conta as noites. ${v.inicio&&v.fim&&v.fim>v.inicio?`De ${d2dm(v.inicio)} a ${d2dm(v.fim)} são ${diffD(v.inicio,v.fim)} diárias, e ele vai embora no dia ${d2dm(v.fim)}.`:'Chega dia 10 e sai dia 13 são 3 diárias.'}`
       : `Repete todo dia do período. Mesmo dia nos dois campos é ${S.un} única.`;
 
     const auto=qtdPadrao(v.tipo,v.inicio,v.fim);
