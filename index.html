@@ -361,18 +361,26 @@ const SERV={
   visita:{n:'Visita',      d:'Você vai até a casa do tutor',ic:'car',preco:'preco_visita',un:'visita',uns:'visitas',conta_pets:1},
   plano:{n:'Plano de passeios',d:'Mensal, com dias fixos na semana',ic:'paw',preco:'plano_basico',un:'mês',uns:'meses',mensal:1}};
 const PLANOS=[
-  {k:'basico',   n:'Básico',       d:'2x por semana · 30 min',cfg:'plano_basico'},
-  {k:'inter',    n:'Intermediário',d:'3x por semana · 30 min',cfg:'plano_inter'},
-  {k:'premium',  n:'Premium',      d:'2x por semana · 1 hora',cfg:'plano_premium'},
-  {k:'premium2', n:'Premium +',    d:'3x por semana · 1 hora',cfg:'plano_premium2'}];
+  {k:'basico',   n:'Básico',       d:'2x por semana · 30 min',cfg:'plano_basico',  vezes:2},
+  {k:'inter',    n:'Intermediário',d:'3x por semana · 30 min',cfg:'plano_inter',   vezes:3},
+  {k:'premium',  n:'Premium',      d:'2x por semana · 1 hora',cfg:'plano_premium', vezes:2},
+  {k:'premium2', n:'Premium +',    d:'3x por semana · 1 hora',cfg:'plano_premium2',vezes:3}];
 const SRV=Object.fromEntries(Object.entries(SERV).map(([k,v])=>[k,v.ic]));
 const nomeServ=t=>SERV[t]?.n||t;
 const unidade=(t,q)=>{const S=SERV[t];return !S?'':(Number(q)===1?S.un:S.uns)};
 // dias que o serviço ocupa no calendário: hospedagem conta noites, o resto conta dias
 const diasDoServico=r=>{const L=[],fim=r.fim||r.inicio;if(!r.inicio)return L;
+  if(SERV[r.tipo]?.mensal)return datasNaSemana(r.inicio,fim,lerDias(r.dias_semana));
   if(SERV[r.tipo]?.noite){for(let d=r.inicio;d<fim;d=addDays(d,1))L.push(d);if(!L.length)L.push(r.inicio)}
   else for(let d=r.inicio;d<=fim;d=addDays(d,1))L.push(d);
   return L};
+const DSEM3=['dom','seg','ter','qua','qui','sex','sáb'];
+const lerDias=v=>String(v||'').split(',').map(x=>parseInt(x,10)).filter(n=>n>=0&&n<=6);
+function datasNaSemana(ini,fim,dias){const L=[];if(!ini||!dias?.length)return L;
+  const f=fim||ini;let guarda=0;
+  for(let d=ini;d<=f&&guarda<800;d=addDays(d,1)){guarda++;
+    if(dias.includes(new Date(d+'T12:00').getDay()))L.push(d)}
+  return L}
 const qtdPadrao=(tipo,ini,fim)=>{if(!ini)return 1;
   const f=fim||ini;
   if(SERV[tipo]?.mensal){const a=new Date(ini+'T12:00'),b=new Date(f+'T12:00');
@@ -455,7 +463,8 @@ function field(f,v){v=v??'';
   return `<div class="f"><label>${esc(f.l)}</label><input type="${f.t||'text'}" name="${f.k}" value="${esc(v)}" placeholder="${esc(f.ph||'')}" ${f.t==='number'?'step="0.01" inputmode="decimal"':''}></div>`}
 const readForm=r=>{const o={};r.querySelectorAll('[name]').forEach(e=>o[e.name]=e.type==='checkbox'?e.checked:e.value);return o};
 document.addEventListener('click',e=>{const op=e.target.closest('.opt');if(!op)return;
-  const b=op.closest('[data-opts]');b.querySelectorAll('.opt').forEach(x=>x.classList.remove('on'));op.classList.add('on');
+  const b=op.closest('[data-opts]');if(!b)return;
+  b.querySelectorAll('.opt').forEach(x=>x.classList.remove('on'));op.classList.add('on');
   b.parentElement.querySelector('input[type=hidden]').value=op.dataset.opt});
 
 function modal(title,body,footer){
@@ -743,7 +752,9 @@ function vRes(){
     <div class="xs mut" style="margin:4px 0 10px">Se foi de propósito, pode ignorar.</div>
     <button class="btn s sm" data-corrigir="${r.id}|${esperado}">Corrigir para ${esperado} ${unidade(r.tipo,esperado)}</button></div>`;
   if(r.pets_na_casa)c+=`<div class="panel quiet"><div class="sm"><b>${r.pets_na_casa} animais</b> nessa casa</div></div>`;
-  if(r.plano)c+=`<div class="panel quiet"><div class="sm"><b>${esc(PLANOS.find(x=>x.k===r.plano)?.n||r.plano)}</b> · ${esc(PLANOS.find(x=>x.k===r.plano)?.d||'')}</div></div>`;
+  if(r.plano){const P=PLANOS.find(x=>x.k===r.plano),dd=lerDias(r.dias_semana);
+    c+=`<div class="panel quiet"><div class="sm"><b>${esc(P?.n||r.plano)}</b> · ${esc(P?.d||'')}</div>
+      ${dd.length?`<div class="xs mut" style="margin-top:3px">passeios toda ${dd.map(i=>DSEM3[i]).join(', ')}</div>`:''}</div>`}
   c+=`<div class="rule"><span>acerto</span></div><div class="panel">
     <div class="kv"><span class="k">${r.qtd} × ${money(r.valor_unit)}</span><span class="v">${money(r.qtd*r.valor_unit)}</span></div>
     ${Number(r.adicionais)?`<div class="kv"><span class="k">adicionais</span><span class="v">${money(r.adicionais)}</span></div>`:''}
@@ -1156,17 +1167,19 @@ function mTutor(id){const t=id?tutor(id):{};
   m.querySelector('#sv').onclick=async()=>{const v=readForm(m.querySelector('#ft'));if(!v.nome)return toast('Falta o nome');
     v.telefone=onlyNum(v.telefone);await salvar('tutores',v,id);m.remove();render()}}
 
-async function sincOcor(rid,tipo,inicio,fim,valor,hora){
+async function sincOcor(rid,tipo,inicio,fim,valor,hora,diasSemana){
   const atuais=D.ocor.filter(o=>o.reserva_id===rid);
-  if(SERV[tipo]?.noite||SERV[tipo]?.mensal){
+  if(SERV[tipo]?.noite){
     if(atuais.length)await SB.from('ocorrencias').delete().eq('reserva_id',rid);
     return}
-  const dias=diasDoServico({tipo,inicio,fim});
+  const dias=SERV[tipo]?.mensal
+    ? datasNaSemana(inicio,fim,lerDias(diasSemana))
+    : diasDoServico({tipo,inicio,fim});
   const sobrando=atuais.filter(o=>!dias.includes(String(o.data).slice(0,10)));
   const faltando=dias.filter(d=>!atuais.some(o=>String(o.data).slice(0,10)===d));
   if(sobrando.length)await SB.from('ocorrencias').delete().in('id',sobrando.map(o=>o.id));
   if(faltando.length)await SB.from('ocorrencias').insert(
-    faltando.map(d=>({reserva_id:rid,data:d,hora:hora||null,valor})));
+    faltando.map(d=>({reserva_id:rid,data:d,hora:hora||null,valor:SERV[tipo]?.mensal?0:valor})));
 }
 
 function mReserva(tipo,petId,id){
@@ -1197,7 +1210,13 @@ function mReserva(tipo,petId,id){
     <div id="bloco-plano"><div class="f"><label>Qual plano</label>
       <div class="opts" data-opts="plano">${PLANOS.map(P=>`<div class="opt${r.plano===P.k?' on':''}" data-opt="${P.k}">${P.n}</div>`).join('')}</div>
       <input type="hidden" name="plano" value="${esc(r.plano||'')}">
-      <p class="xs mut" style="margin:6px 0 0" id="dica-plano"></p></div></div>
+      <p class="xs mut" style="margin:6px 0 0" id="dica-plano"></p></div>
+      <div class="f"><label>Em que dias da semana</label>
+        <div class="opts" id="ds">${DSEM3.map((d,i)=>`<div class="opt${lerDias(r.dias_semana).includes(i)?' on':''}" data-ds="${i}">${d}</div>`).join('')}</div>
+        <input type="hidden" name="dias_semana" value="${esc(r.dias_semana||'')}">
+        <p class="xs mut" style="margin:6px 0 0" id="dica-ds"></p></div>
+      <div class="f"><label>Horário do passeio</label>
+        <input name="hora_plano" value="${esc(horaAtual)}" placeholder="17:00"></div></div>
 
     <div class="panel" style="border-color:var(--brand);margin-bottom:15px">
       <label style="display:block;font-size:12.5px;color:var(--ink2);margin-bottom:5px">
@@ -1225,6 +1244,11 @@ function mReserva(tipo,petId,id){
   let tocouValor=!!id&&Number(r.valor_unit)!==Number(D.cfg[SERV[r.tipo]?.preco]||0);
   let datasVistas=(r.inicio||'')+'|'+(r.fim||r.inicio||'');
 
+  $$('#ds').addEventListener('click',e=>{const d=e.target.closest('[data-ds]');if(!d)return;
+    d.classList.toggle('on');
+    fr.querySelector('[name=dias_semana]').value=
+      [...$$('#ds').querySelectorAll('.opt.on')].map(x=>x.dataset.ds).join(',');
+    recalc()});
   $$('#q').addEventListener('input',()=>tocouQtd=true);
   $$('#vu').addEventListener('input',()=>tocouValor=true);
   m.querySelectorAll('[data-serv]').forEach(b=>b.onclick=()=>{
@@ -1247,14 +1271,20 @@ function mReserva(tipo,petId,id){
       const P=PLANOS.find(x=>x.k===v.plano);
       $$('#dica-plano').textContent=P?`${P.n}: ${P.d}. ${m0(D.cfg[P.cfg]||0)} por mês.`:'Escolha o plano pra puxar o valor.';
       if(P&&!tocouValor)$$('#vu').value=Number(D.cfg[P.cfg])||0;
+      const marcados=lerDias(v.dias_semana), quer=P?P.vezes:0;
+      const gerados=datasNaSemana(v.inicio,v.fim||v.inicio,marcados);
+      $$('#dica-ds').innerHTML=!marcados.length
+        ? 'Marque os dias combinados com o tutor. Cada um vira um passeio na agenda.'
+        : `${gerados.length} ${gerados.length===1?'passeio':'passeios'} no período`
+          +(quer&&marcados.length!==quer?` · <b style="color:var(--ochre)">o ${P.n} prevê ${quer}x por semana</b>`:'');
     }
     $$('#lb-un2').textContent=S.un;
     $$('#lb-valor').textContent='Valor por '+S.un;
     $$('#lb-un').textContent=S.uns;
-    $$('#lb-ini').textContent=S.noite?'Chega dia':'Primeiro dia';
-    $$('#lb-fim').textContent=S.noite?'Vai embora dia':'Último dia';
+    $$('#lb-ini').textContent=S.mensal?'Começa em':S.noite?'Chega dia':'Primeiro dia';
+    $$('#lb-fim').textContent=S.mensal?'Vai até':S.noite?'Vai embora dia':'Último dia';
     $$('#dica-datas').textContent=S.mensal
-      ? 'Primeiro e último mês do plano. Mesmo mês nos dois campos é um mês só.'
+      ? 'Período do plano. A cobrança é por mês e os passeios caem nos dias marcados abaixo.'
       : S.noite ? 'Conta as noites: chega dia 10 e sai dia 13 são 3 diárias.'
       : `Repete todo dia do período. Mesmo dia nos dois campos é ${S.un} única.`;
 
@@ -1309,12 +1339,14 @@ function mReserva(tipo,petId,id){
       qtd:Number(v.qtd)||1,valor_unit:Number(v.valor_unit)||0,
       pets_na_casa:SERV[v.tipo]?.conta_pets?(Number(v.pets_na_casa)||null):null,
       plano:SERV[v.tipo]?.mensal?(v.plano||null):null,
+      dias_semana:SERV[v.tipo]?.mensal?(v.dias_semana||null):null,
       adicionais:Number(v.adicionais)||0,desconto:Number(v.desconto)||0,
       banho_tosa:v.banho_tosa,orientacoes:v.orientacoes,total:calcTotal(v)};
     if(!id)o.status='pendente';
     try{
       const nova=await salvar('reservas',o,id);
-      await sincOcor(nova.id,v.tipo,v.inicio,fimReal,o.valor_unit,v.hora);
+      await sincOcor(nova.id,v.tipo,v.inicio,fimReal,o.valor_unit,
+        SERV[v.tipo]?.mensal?v.hora_plano:v.hora, v.dias_semana);
       await loadAll();
       m.remove();go('res',nova.id);
     }catch(e){b.disabled=false;b.textContent='Salvar'}}}
